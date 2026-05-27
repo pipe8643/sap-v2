@@ -1,0 +1,193 @@
+<!-- Componente de tabla unificado -->
+<!-- Parámetros: 
+     - tableId: ID único de la tabla
+     - headers: Array de objetos {key, label, icon, sortable}
+     - data: Array de datos
+     - pagination: Objeto de paginación
+     - urls: URLs de paginación
+     - actions: Array de acciones disponibles
+     - emptyMessage: Mensaje cuando no hay datos
+-->
+
+<% if (typeof headers !== 'undefined' && headers.length > 0) { %>
+<div class="table-responsive">
+  <table class="table table-hover table-striped align-middle" id="<%= tableId %>">
+    <thead class="thead-primary">
+      <tr>
+        <% headers.forEach(header => { %>
+          <th class="<%= header.sortable ? 'sortable' : '' %>" 
+              <% if (header.sortable) { %>data-sort="<%= header.key %>"<% } %>>
+            <% if (header.icon) { %>
+              <i class="<%= header.icon %> me-1"></i>
+            <% } %>
+            <%= header.label %>
+            <% if (header.sortable) { %>
+              <i class="fas fa-sort ms-1 text-muted"></i>
+            <% } %>
+          </th>
+        <% }) %>
+        <% if (typeof actions !== 'undefined' && actions.length > 0) { %>
+          <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+        <% } %>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (typeof data !== 'undefined' && data.length > 0) { %>
+        <% data.forEach((item, index) => { %>
+          <tr>
+            <% headers.forEach(header => { %>
+              <td class="<%= header.className || '' %>">
+                <% if (header.type === 'badge') { %>
+                  <span class="badge bg-<%= header.badgeColor || 'secondary' %>">
+                    <%= item[header.key] || '-' %>
+                  </span>
+                <% } else if (header.type === 'code') { %>
+                  <code><%= item[header.key] || '-' %></code>
+                <% } else if (header.type === 'date') { %>
+                  <%= item[header.key] ? new Date(item[header.key]).toLocaleString() : '-' %>
+                <% } else if (header.type === 'currency') { %>
+                  $<%= item[header.key] ? Number(item[header.key]).toLocaleString() : '0' %>
+                <% } else if (header.type === 'status') { %>
+                  <span class="badge bg-<%= 
+                    item[header.key] === 'pendiente' ? 'warning text-dark' : 
+                    item[header.key] === 'aprobado' || item[header.key] === 'aprobada' ? 'success' : 
+                    item[header.key] === 'rechazado' || item[header.key] === 'rechazada' ? 'danger' : 
+                    'secondary' 
+                  %>">
+                    <i class="fas fa-<%= 
+                      item[header.key] === 'pendiente' ? 'clock' : 
+                      item[header.key] === 'aprobado' || item[header.key] === 'aprobada' ? 'check' : 
+                      item[header.key] === 'rechazado' || item[header.key] === 'rechazada' ? 'times' : 
+                      'question' 
+                    %> me-1"></i>
+                    <%= item[header.key] || '-' %>
+                  </span>
+                <% } else if (header.type === 'text-truncate') { %>
+                  <div class="text-truncate" style="max-width: <%= header.maxWidth || '200px' %>" 
+                       title="<%= item[header.key] || '' %>">
+                    <%= item[header.key] || '-' %>
+                  </div>
+                <% } else { %>
+                  <%= item[header.key] || '-' %>
+                <% } %>
+              </td>
+            <% }) %>
+            
+            <% if (typeof actions !== 'undefined' && actions.length > 0) { %>
+              <td>
+                <div class="btn-group" role="group">
+                  <% actions.forEach(action => { %>
+                    <% if (action.condition ? action.condition(item) : true) { %>
+                      <% if (action.type === 'link') { %>
+                        <a href="<%= action.url(item) %>" 
+                           class="btn btn-sm btn-<%= action.color || 'primary' %>" 
+                           title="<%= action.title %>">
+                          <i class="<%= action.icon %>"></i>
+                          <span class="d-none d-lg-inline ms-1"><%= action.label %></span>
+                        </a>
+                      <% } else if (action.type === 'modal') { %>
+                        <button type="button" 
+                                class="btn btn-sm btn-<%= action.color || 'primary' %>" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#<%= action.modalId(item) %>"
+                                title="<%= action.title %>">
+                          <i class="<%= action.icon %>"></i>
+                          <span class="d-none d-lg-inline ms-1"><%= action.label %></span>
+                        </button>
+                      <% } else if (action.type === 'form') { %>
+                        <form action="<%= action.url(item) %>" method="<%= action.method || 'POST' %>" style="display:inline;">
+                          <button type="submit" 
+                                  class="btn btn-sm btn-<%= action.color || 'primary' %>" 
+                                  <% if (action.confirm) { %>onclick="return confirm('<%= action.confirm %>')"<% } %>
+                                  title="<%= action.title %>">
+                            <i class="<%= action.icon %>"></i>
+                            <span class="d-none d-lg-inline ms-1"><%= action.label %></span>
+                          </button>
+                        </form>
+                      <% } %>
+                    <% } %>
+                  <% }) %>
+                </div>
+              </td>
+            <% } %>
+          </tr>
+        <% }) %>
+      <% } else { %>
+        <tr>
+          <td colspan="<%= headers.length + (actions ? 1 : 0) %>" class="text-center text-muted py-4">
+            <i class="fas fa-inbox me-2"></i>
+            <%= emptyMessage || 'No hay datos disponibles' %>
+          </td>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+
+<!-- Paginación -->
+<% if (typeof pagination !== 'undefined' && pagination && pagination.totalPages > 0) { %>
+  <%- include('../partials/pagination', { pagination: pagination, urls: urls }) %>
+<% } %>
+
+<!-- Scripts para funcionalidad de tabla -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const table = document.getElementById('<%= tableId %>');
+  if (!table) return;
+
+  // Funcionalidad de ordenamiento
+  const sortableHeaders = table.querySelectorAll('th.sortable');
+  sortableHeaders.forEach(header => {
+    header.style.cursor = 'pointer';
+    header.addEventListener('click', function() {
+      const sortKey = this.dataset.sort;
+      const currentSort = table.dataset.sort || '';
+      const currentOrder = table.dataset.order || 'asc';
+      
+      let newOrder = 'asc';
+      if (currentSort === sortKey && currentOrder === 'asc') {
+        newOrder = 'desc';
+      }
+      
+      table.dataset.sort = sortKey;
+      table.dataset.order = newOrder;
+      
+      // Actualizar iconos
+      sortableHeaders.forEach(h => {
+        const icon = h.querySelector('.fa-sort');
+        if (icon) {
+          icon.className = 'fas fa-sort ms-1 text-muted';
+        }
+      });
+      
+      const icon = this.querySelector('.fa-sort');
+      if (icon) {
+        icon.className = `fas fa-sort-${newOrder === 'asc' ? 'up' : 'down'} ms-1`;
+      }
+      
+      // Aquí podrías implementar la lógica de ordenamiento
+      // Por ahora solo actualizamos la UI
+    });
+  });
+
+  // Funcionalidad de búsqueda rápida
+  const searchInput = document.querySelector(`#<%= tableId %>-search`);
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      const searchTerm = this.value.toLowerCase();
+      const rows = table.querySelectorAll('tbody tr');
+      
+      rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchTerm) ? '' : 'none';
+      });
+    });
+  }
+});
+</script>
+<% } else { %>
+  <div class="alert alert-info text-center">
+    <i class="fas fa-info-circle me-2"></i>
+    <%= emptyMessage || 'No hay datos disponibles' %>
+  </div>
+<% } %>

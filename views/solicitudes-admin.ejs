@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solicitudes - Admin</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="/css/table-headers-unified.css" rel="stylesheet">
+  <style>
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .container {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      
+      .table-responsive {
+        font-size: 0.85rem;
+      }
+      
+      .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+      }
+      
+      .table td, .table th {
+        padding: 0.5rem 0.25rem;
+      }
+    }
+
+    @media (max-width: 576px) {
+      .btn-sm {
+        font-size: 0.7rem;
+        padding: 0.2rem 0.4rem;
+      }
+      
+      .table td, .table th {
+        font-size: 0.8rem;
+        padding: 0.4rem 0.2rem;
+      }
+    }
+  </style>
+</head>
+<body class="bg-light">
+  <div class="container my-4">
+
+    <!-- Título -->
+    <h1 class="mb-4 text-center">Panel de Administración - Solicitudes</h1>
+
+    <!-- Solicitudes pendientes -->
+    <div class="card mb-4 shadow-sm">
+      <div class="card-header bg-primary text-white">
+        Solicitudes
+      </div>
+      <div class="card-body">
+        <% if (solicitudes.length > 0) { %>
+          <div class="table-responsive">
+            <table class="table table-striped align-middle" id="tablaSolicitudes">
+              <thead class="thead-primary">
+                <tr>
+                  <th><i class="fas fa-hashtag me-1"></i>ID</th>
+                  <th><i class="fas fa-user me-1"></i>Usuario</th>
+                  <th><i class="fas fa-building me-1"></i>Comisión</th>
+                  <th><i class="fas fa-barcode me-1"></i>Número Inventario</th>
+                  <th><i class="fas fa-file-pdf me-1"></i>Solicitud</th>
+                  <th><i class="fas fa-file-alt me-1"></i>Evidencia</th>
+                  <th><i class="fas fa-info-circle me-1"></i>Estado</th>
+                  <th><i class="fas fa-comment-alt me-1"></i>Observaciones</th>
+                  <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% solicitudes.forEach(s => { %>
+                  <tr>
+                    <td><span class="badge bg-secondary"><%= s.id %></span></td>
+                    <td><strong><%= s.usuario || 'N/A' %></strong></td>
+                    <td><%= s.comision || 'N/A' %></td>
+                    <td><code><%= s.numero_inventario || 'N/A' %></code></td>
+                    <td>
+                      <% if (s.pdf_solicitud) { %>
+                       <a href="/descargas/pdf/solicitud/<%= s.id %>" class="btn btn-sm btn-outline-primary" title="Ver solicitud" target="_blank" rel="noopener noreferrer">
+                         <i class="fas fa-eye me-1"></i>
+                         <span class="d-none d-md-inline">Ver Solicitud</span>
+                       </a>
+                      <% } else { %>
+                       <span class="text-muted"><i class="fas fa-times-circle me-1"></i>No disponible</span>
+                      <% } %>
+                     </td>
+
+                    <td>
+                      <% if (s.pdf_destruccion) { %>
+                        <a href="/descargas/pdf/evidencia/<%= s.id %>" class="btn btn-sm btn-outline-success" title="Ver evidencia" target="_blank" rel="noopener noreferrer">
+                          <i class="fas fa-eye me-1"></i>
+                          <span class="d-none d-md-inline">Ver Evidencia</span>
+                        </a>
+                      <% } else { %>
+                        <span class="text-muted"><i class="fas fa-times-circle me-1"></i>No disponible</span>
+                      <% } %>
+                     </td>
+                    <td>
+                      <% if (s.estado === 'pendiente') { %>
+                        <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>pendiente</span>
+                      <% } else if (s.estado === 'aprobada_en_espera_de_evidencia') { %>
+                        <span class="badge bg-info text-dark"><i class="fas fa-hourglass-half me-1"></i>aprobada_en_espera_de_evidencia</span>
+                      <% } else if (s.estado === 'finalizada' || s.estado === 'aprobado') { %>
+                        <span class="badge bg-success"><i class="fas fa-check me-1"></i><%= s.estado %></span>
+                      <% } else if (s.estado === 'rechazada' || s.estado === 'rechazado') { %>
+                        <span class="badge bg-danger"><i class="fas fa-times me-1"></i><%= s.estado %></span>
+                      <% } else { %>
+                        <span class="badge bg-secondary"><%= s.estado %></span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <% if (s.observaciones) { %>
+                        <div class="text-muted small" style="max-width: 200px; word-wrap: break-word;">
+                          <i class="fas fa-comment me-1"></i>
+                          <%= s.observaciones.length > 100 ? s.observaciones.substring(0, 100) + '...' : s.observaciones %>
+                        </div>
+                      <% } else { %>
+                        <span class="text-muted">
+                          <i class="fas fa-minus me-1"></i>Sin observaciones
+                        </span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <% if (s.estado === 'pendiente') { %>
+                        <div class="btn-group" role="group">
+                          <form action="/admin/solicitudes/<%= s.id %>/aprobar" method="POST" class="d-inline">
+                            <button type="submit" class="btn btn-success btn-sm" title="Aprobar solicitud">
+                              <i class="fas fa-check me-1"></i>
+                              <span class="d-none d-lg-inline">Aprobar</span>
+                            </button>
+                          </form>
+                          <button type="button" class="btn btn-danger btn-sm" title="Rechazar solicitud" data-bs-toggle="modal" data-bs-target="#rechazarModal<%= s.id %>">
+                            <i class="fas fa-times me-1"></i>
+                            <span class="d-none d-lg-inline">Rechazar</span>
+                          </button>
+                        </div>
+                      <% } else { %>
+                        <button class="btn btn-secondary btn-sm" disabled>
+                          <i class="fas fa-info-circle me-1"></i>
+                          <%= s.estado.charAt(0).toUpperCase() + s.estado.slice(1) %>
+                        </button>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <!-- Controles de paginación -->
+          <nav>
+            <ul class="pagination justify-content-center" id="paginacionSolicitudes"></ul>
+          </nav>
+        <% } else { %>
+          <p class="text-muted">No hay solicitudes.</p>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Modales para rechazar solicitudes -->
+    <% solicitudes.forEach(s => { %>
+      <% if (s.estado === 'pendiente') { %>
+        <div class="modal fade" id="rechazarModal<%= s.id %>" tabindex="-1" aria-labelledby="rechazarModalLabel<%= s.id %>" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="rechazarModalLabel<%= s.id %>">
+                  <i class="fas fa-exclamation-triangle me-2"></i>Rechazar Solicitud
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <form action="/admin/solicitudes/<%= s.id %>/rechazar" method="POST">
+                <div class="modal-body">
+                  <div class="alert alert-warning">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>¿Está seguro de rechazar esta solicitud?</strong>
+                  </div>
+                  
+                  <div class="mb-3">
+                    <label class="form-label"><strong>Detalles de la solicitud:</strong></label>
+                    <ul class="list-unstyled">
+                      <li><strong>ID:</strong> <%= s.id %></li>
+                      <li><strong>Usuario:</strong> <%= s.usuario %></li>
+                      <li><strong>Comisión:</strong> <%= s.comision %></li>
+                      <li><strong>Número Inventario:</strong> <%= s.numero_inventario %></li>
+                    </ul>
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="observaciones<%= s.id %>" class="form-label">
+                      <i class="fas fa-comment-alt me-1"></i>Motivo del rechazo <span class="text-danger">*</span>
+                    </label>
+                    <textarea 
+                      class="form-control" 
+                      id="observaciones<%= s.id %>" 
+                      name="observaciones" 
+                      rows="4" 
+                      placeholder="Explique detalladamente el motivo por el cual se rechaza esta solicitud..."
+                      required
+                    ></textarea>
+                    <div class="form-text">Este motivo será visible para el usuario que realizó la solicitud.</div>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>Cancelar
+                  </button>
+                  <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-ban me-1"></i>Rechazar Solicitud
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      <% } %>
+    <% }) %>
+
+    <!-- Ítems eliminados -->
+    <div class="card shadow-sm">
+      <div class="card-header bg-secondary text-white">
+        Ítems eliminados
+      </div>
+      <div class="card-body">
+        <% if (itemsEliminados && itemsEliminados.length > 0) { %>
+          <div class="table-responsive">
+            <table class="table table-striped align-middle" id="tablaItems">
+              <thead class="thead-primary">
+                <tr>
+                  <th><i class="fas fa-hashtag me-1"></i>Número Inventario</th>
+                  <th><i class="fas fa-cube me-1"></i>Tipo</th>
+                  <th><i class="fas fa-industry me-1"></i>Marca</th>
+                  <th><i class="fas fa-tag me-1"></i>Modelo</th>
+                  <th><i class="fas fa-barcode me-1"></i>Serial</th>
+                  <th><i class="fas fa-sort-numeric-up me-1"></i>Cantidad</th>
+                  <th><i class="fas fa-user me-1"></i>Responsable</th>
+                  <th><i class="fas fa-map-marker-alt me-1"></i>Sucursal</th>
+                  <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% itemsEliminados.forEach(item => { %>
+                  <tr>
+                    <td><span class="badge bg-primary"><%= item.numero_inventario %></span></td>
+                    <td><%= item.tipo_nombre || 'N/A' %></td>
+                    <td><%= item.marca_nombre || 'N/A' %></td>
+                    <td><%= item.modelo_nombre || 'N/A' %></td>
+                    <td><code><%= item.serial %></code></td>
+                    <td><span class="badge bg-info"><%= item.cantidad %></span></td>
+                    <td><%= item.responsable_nombre || 'N/A' %></td>
+                    <td><%= item.sucursal_nombre || 'N/A' %></td>
+                    <td>
+                      <form action="/admin/items/<%= item.id %>/restaurar/<%= item.comision_id %>" method="POST" style="display:inline;">
+                        <button type="submit" class="btn btn-success btn-sm" title="Restaurar ítem">
+                          <i class="fas fa-undo me-1"></i>Restaurar
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <!-- Controles de paginación -->
+          <nav>
+            <ul class="pagination justify-content-center" id="paginacionItems"></ul>
+          </nav>
+        <% } else { %>
+          <p class="text-muted">No hay ítems eliminados.</p>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Botón volver -->
+    <div class="text-center mt-4">
+     <a href="/admin/dashboard" class="btn btn-outline-dark">Volver al Dashboard</a>
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function aplicarPaginacion(tablaId, paginacionId, rowsPorPagina = 10) {
+      const tabla = document.getElementById(tablaId);
+      if (!tabla) return;
+      const filas = tabla.querySelectorAll("tbody tr");
+      const totalFilas = filas.length;
+      const totalPaginas = Math.ceil(totalFilas / rowsPorPagina);
+      const paginacion = document.getElementById(paginacionId);
+
+      function mostrarPagina(pagina) {
+        const inicio = (pagina - 1) * rowsPorPagina;
+        const fin = inicio + rowsPorPagina;
+
+        filas.forEach((fila, index) => {
+          fila.style.display = (index >= inicio && index < fin) ? "" : "none";
+        });
+
+        // Actualizar botones
+        paginacion.innerHTML = "";
+        for (let i = 1; i <= totalPaginas; i++) {
+          const li = document.createElement("li");
+          li.className = "page-item " + (i === pagina ? "active" : "");
+          li.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+          li.addEventListener("click", (e) => {
+            e.preventDefault();
+            mostrarPagina(i);
+          });
+          paginacion.appendChild(li);
+        }
+      }
+
+      if (totalFilas > 0) mostrarPagina(1);
+    }
+
+    // Aplicar a las dos tablas
+    aplicarPaginacion("tablaSolicitudes", "paginacionSolicitudes");
+    aplicarPaginacion("tablaItems", "paginacionItems");
+  </script>
+</body>
+</html>

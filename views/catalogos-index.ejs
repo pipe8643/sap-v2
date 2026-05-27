@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Catálogos del Sistema</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  
+  <div class="container my-4">
+    <!-- Encabezado -->
+    <div class="text-center mb-4">
+      <h1 class="fw-bold">📋 Catálogos del Sistema</h1>
+      <p class="text-muted">Gestionar los catálogos base para el inventario</p>
+    </div>
+
+    <!-- Grid de catálogos -->
+    <div class="row">
+      <% catalogos.forEach(catalogo => { %>
+        <div class="col-md-6 col-lg-3 mb-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+              <h5 class="card-title text-center"><%= catalogo.nombre %></h5>
+              <p class="card-text text-center text-muted flex-grow-1"><%= catalogo.descripcion %></p>
+              <div class="text-center mt-auto">
+                <a href="<%= catalogo.ruta %>" class="btn btn-primary w-100">
+                  Gestionar <%= catalogo.nombre %>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+
+    <!-- Información adicional -->
+    <div class="row mt-4">
+      <div class="col-12">
+        <div class="alert alert-info">
+          <h6 class="alert-heading">ℹ️ Información sobre los catálogos</h6>
+          <p class="mb-0">
+            Los catálogos son la base de datos de referencias que se utilizan en todo el sistema de inventario. 
+            Asegúrate de mantenerlos actualizados para que los usuarios puedan seleccionar las opciones correctas 
+            al registrar nuevos ítems de inventario.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Botón volver -->
+    <div class="text-center mt-4">
+      <a href="/admin/dashboard" class="btn btn-secondary">
+        ⬅️ Volver al Dashboard Admin
+      </a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,398 @@
+/**
+ * Estilos Unificados para el Sistema SAP
+ * Centraliza todos los estilos comunes para mantener consistencia
+ */
+
+/* =======================
+   VARIABLES CSS
+   ======================= */
+:root {
+  --primary-color: #0d6efd;
+  --secondary-color: #6c757d;
+  --success-color: #198754;
+  --danger-color: #dc3545;
+  --warning-color: #ffc107;
+  --info-color: #0dcaf0;
+  --light-color: #f8f9fa;
+  --dark-color: #212529;
+  
+  --border-radius: 0.375rem;
+  --box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  --box-shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+  
+  --transition: all 0.15s ease-in-out;
+}
+
+/* =======================
+   ESTILOS BASE
+   ======================= */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  line-height: 1.6;
+  color: var(--dark-color);
+}
+
+/* =======================
+   COMPONENTES DE TABLA UNIFICADOS
+   ======================= */
+.unified-table {
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  box-shadow: var(--box-shadow);
+}
+
+.unified-table th {
+  background-color: var(--dark-color);
+  color: white;
+  font-weight: 600;
+  border: none;
+  padding: 1rem 0.75rem;
+}
+
+.unified-table td {
+  padding: 0.75rem;
+  vertical-align: middle;
+  border-color: #dee2e6;
+}
+
+.unified-table tbody tr:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.unified-table .sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: var(--transition);
+}
+
+.unified-table .sortable:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* =======================
+   COMPONENTES DE CARDS UNIFICADOS
+   ======================= */
+.unified-card {
+  border: none;
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  transition: var(--transition);
+}
+
+.unified-card:hover {
+  box-shadow: var(--box-shadow-lg);
+  transform: translateY(-2px);
+}
+
+.unified-card .card-header {
+  background-color: var(--light-color);
+  border-bottom: 1px solid #dee2e6;
+  font-weight: 600;
+}
+
+.unified-card .card-body {
+  padding: 1.5rem;
+}
+
+/* =======================
+   MÉTRICAS UNIFICADAS
+   ======================= */
+.metric-card {
+  text-align: center;
+  padding: 1.5rem;
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  transition: var(--transition);
+  background: white;
+}
+
+.metric-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--box-shadow-lg);
+}
+
+.metric-card .metric-icon {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.metric-card .metric-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.metric-card .metric-label {
+  color: var(--secondary-color);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* =======================
+   BOTONES UNIFICADOS
+   ======================= */
+.btn-unified {
+  border-radius: var(--border-radius);
+  font-weight: 500;
+  transition: var(--transition);
+  border: none;
+  padding: 0.5rem 1rem;
+}
+
+.btn-unified:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--box-shadow);
+}
+
+.btn-unified:active {
+  transform: translateY(0);
+}
+
+/* =======================
+   FORMULARIOS UNIFICADOS
+   ======================= */
+.form-unified {
+  border-radius: var(--border-radius);
+  border: 1px solid #ced4da;
+  transition: var(--transition);
+}
+
+.form-unified:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+.form-unified.loading {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%236c757d'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath d='m5.25 3.75 1.5 1.5 1.5-1.5'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 12px;
+}
+
+/* =======================
+   NAVEGACIÓN UNIFICADA
+   ======================= */
+.nav-unified {
+  border-bottom: 2px solid #dee2e6;
+}
+
+.nav-unified .nav-link {
+  border: none;
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+  margin-right: 0.25rem;
+  transition: var(--transition);
+  font-weight: 500;
+}
+
+.nav-unified .nav-link:hover {
+  background-color: var(--light-color);
+}
+
+.nav-unified .nav-link.active {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+/* =======================
+   PAGINACIÓN UNIFICADA
+   ======================= */
+.pagination-unified .page-link {
+  border-radius: var(--border-radius);
+  margin: 0 0.125rem;
+  border: 1px solid #dee2e6;
+  color: var(--primary-color);
+  transition: var(--transition);
+}
+
+.pagination-unified .page-link:hover {
+  background-color: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.pagination-unified .page-item.active .page-link {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+/* =======================
+   NOTIFICACIONES UNIFICADAS
+   ======================= */
+.notification-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+  min-width: 300px;
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow-lg);
+  animation: slideInRight 0.3s ease-out;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* =======================
+   ESTADOS DE CONEXIÓN
+   ======================= */
+.connection-status {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 9999;
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: var(--box-shadow);
+}
+
+.connection-status.connected {
+  background-color: var(--success-color);
+  color: white;
+}
+
+.connection-status.disconnected {
+  background-color: var(--danger-color);
+  color: white;
+}
+
+.connection-status.error {
+  background-color: var(--warning-color);
+  color: var(--dark-color);
+}
+
+/* =======================
+   ANIMACIONES UNIFICADAS
+   ======================= */
+.btn-pulse {
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(13, 110, 253, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(13, 110, 253, 0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =======================
+   RESPONSIVE DESIGN
+   ======================= */
+@media (max-width: 768px) {
+  .metric-card {
+    margin-bottom: 1rem;
+  }
+  
+  .metric-card .metric-value {
+    font-size: 2rem;
+  }
+  
+  .unified-table {
+    font-size: 0.875rem;
+  }
+  
+  .unified-table th,
+  .unified-table td {
+    padding: 0.5rem 0.25rem;
+  }
+  
+  .btn-unified {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  
+  .notification-toast {
+    left: 10px;
+    right: 10px;
+    min-width: auto;
+  }
+}
+
+@media (max-width: 576px) {
+  .metric-card .metric-value {
+    font-size: 1.75rem;
+  }
+  
+  .unified-table {
+    font-size: 0.8rem;
+  }
+  
+  .unified-table th,
+  .unified-table td {
+    padding: 0.375rem 0.125rem;
+  }
+}
+
+/* =======================
+   UTILIDADES
+   ======================= */
+.text-truncate-custom {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid var(--primary-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* =======================
+   DARK MODE SUPPORT
+   ======================= */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --light-color: #343a40;
+    --dark-color: #f8f9fa;
+  }
+  
+  .unified-card {
+    background-color: #343a40;
+    color: #f8f9fa;
+  }
+  
+  .metric-card {
+    background-color: #343a40;
+    color: #f8f9fa;
+  }
+}

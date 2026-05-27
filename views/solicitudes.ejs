@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mis Solicitudes</title>
+</head>
+<body>
+  <h1>Solicitudes de <%= user.username %></h1>
+
+ <a href="/solicitudes/dashboard" class="btn btn-secondary mt-3">⬅️ Volver al Dashboard</a>
+
+  <!-- Formulario para nueva solicitud -->
+  <h2>Nueva Solicitud</h2>
+  <form action="/solicitudes/create" method="post" enctype="multipart/form-data">
+    <label>ID del ítem:</label>
+    <select name="item_id" id="itemSelect" class="form-control" required>
+  <option value="">Seleccione un ítem</option>
+</select>
+
+
+    <label>Comisión:</label>
+    <input type="text" name="comision" value="<%= user.comision %>" readonly /><br/>
+
+    <label>Documento PDF:</label>
+    <input type="file" name="pdf" accept="application/pdf" required /><br/><br/>
+
+    <button type="submit">Enviar Solicitud</button>
+  </form>
+
+  <hr/>
+
+  <!-- Listado de solicitudes -->
+  <h2>Mis Solicitudes</h2>
+  <table border="1" cellpadding="5" cellspacing="0">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Ítem</th>
+        <th>PDF</th>
+        <th>Estado</th>
+        <th>Fecha</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (solicitudes.length === 0) { %>
+        <tr>
+          <td colspan="5">No has hecho ninguna solicitud</td>
+        </tr>
+      <% } else { %>
+        <% solicitudes.forEach(s => { %>
+          <tr>
+            <td><%= s.id %></td>
+            <td><%= s.item_id %></td>
+            <td>
+              <% if (s.pdf_path) { %>
+                <a href="/<%= s.pdf_path %>" target="_blank">📄 Ver PDF</a>
+              <% } else { %>
+                No adjunto
+              <% } %>
+            </td>
+            <td><%= s.estado %></td>
+            <td><%= s.created_at.toLocaleString() %></td>
+          </tr>
+        <% }) %>
+      <% } %>
+    </tbody>
+  </table>
+<!-- Scripts de seguridad - archivos externos -->
+<script src="/js/pages/solicitudes.js"></script>
+
+</body>
+</html>

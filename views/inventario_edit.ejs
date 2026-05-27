@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Editar Ítem</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-8 col-md-10">
+        <div class="card shadow-lg border-0 rounded-4">
+          <div class="card-header bg-primary text-white text-center rounded-top-4">
+            <h4 class="mb-0">✏️ Editar Ítem <%= item.numero_inventario %></h4>
+          </div>
+          <div class="card-body p-4">
+            <form action="/admin/inventario/<%= item.id %>/editar" method="POST" class="row g-4">
+              <input type="hidden" name="tabla" value="<%= tabla %>">
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Tipo</label>
+                <select name="tipo" class="form-select" required>
+                  <% tipos.forEach(t => { %>
+                    <option value="<%= t.id %>" <%= t.id === item.tipo ? "selected" : "" %>><%= t.nombre %></option>
+                  <% }) %>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Marca</label>
+                <select name="marca" class="form-select" required>
+                  <% marcas.forEach(m => { %>
+                    <option value="<%= m.id %>" <%= m.id === item.marca ? "selected" : "" %>><%= m.nombre %></option>
+                  <% }) %>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Modelo</label>
+                <select name="modelo" class="form-select" required>
+                  <% modelos.forEach(mo => { %>
+                    <option value="<%= mo.id %>" <%= mo.id === item.modelo ? "selected" : "" %>><%= mo.nombre %></option>
+                  <% }) %>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Responsable</label>
+                <select name="responsable" class="form-select" required>
+                  <% responsables.forEach(r => { %>
+                    <option value="<%= r.id %>" <%= r.id === item.responsable ? "selected" : "" %>><%= r.nombre %></option>
+                  <% }) %>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Serial</label>
+                <input type="text" name="serial" class="form-control" value="<%= item.serial %>" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Cantidad</label>
+                <input type="number" name="cantidad" class="form-control" value="<%= item.cantidad %>" required>
+              </div>
+
+              <div class="col-12 text-center mt-4">
+                <button type="submit" class="btn btn-success px-4 me-2">💾 Guardar cambios</button>
+                <a href="/admin/dashboard#inventario" class="btn btn-outline-secondary px-4">Cancelar</a>
+              </div>
+            </form>
+          </div>
+          <div class="card-footer text-center bg-light border-0">
+            <a href="/admin/dashboard" class="btn btn-link text-decoration-none">⬅️ Volver al Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script id="tiposData" type="application/json"><%- JSON.stringify(tipos) %></script>
+  <script id="marcasData" type="application/json"><%- JSON.stringify(marcas) %></script>
+  <script id="modelosData" type="application/json"><%- JSON.stringify(modelos) %></script>
+  <script>
+    // Datos desde el servidor para cascada
+    const tiposData = JSON.parse(document.getElementById('tiposData').textContent || '[]');
+    const marcasData = JSON.parse(document.getElementById('marcasData').textContent || '[]');
+    const modelosData = JSON.parse(document.getElementById('modelosData').textContent || '[]');
+
+    function actualizarMarcas() {
+      const tipoSelect = document.querySelector('select[name="tipo"]');
+      const marcaSelect = document.querySelector('select[name="marca"]');
+      const modeloSelect = document.querySelector('select[name="modelo"]');
+      if (!tipoSelect || !marcaSelect || !modeloSelect) return;
+
+      const tipoId = tipoSelect.value;
+      marcaSelect.innerHTML = '<option value="">Seleccione una marca...</option>';
+      modeloSelect.innerHTML = '<option value="">Seleccione un modelo...</option>';
+
+      const marcasFiltradas = tipoId
+        ? marcasData.filter(marca => {
+            if (marca && typeof marca.tipos_ids === 'string' && marca.tipos_ids.length > 0) {
+              const ids = marca.tipos_ids.split(',').map(id => parseInt(id.trim(), 10));
+              return ids.includes(parseInt(tipoId, 10));
+            }
+            if (marca && (marca.tipo_id !== undefined && marca.tipo_id !== null)) {
+              return String(marca.tipo_id) === String(tipoId);
+            }
+            if (marca && (marca.asociacion_id !== undefined && marca.asociacion_id !== null)) {
+              return String(marca.asociacion_id) === String(tipoId);
+            }
+            return false;
+          })
+        : [];
+
+      marcasFiltradas.forEach(marca => {
+        const option = document.createElement('option');
+        option.value = marca.id;
+        option.textContent = marca.nombre;
+        marcaSelect.appendChild(option);
+      });
+
+      if (marcasFiltradas.length === 0) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = tipoId ? 'No hay marcas disponibles para este tipo' : 'Seleccione un tipo primero';
+        option.disabled = true;
+        marcaSelect.appendChild(option);
+      }
+    }
+
+    function actualizarModelos() {
+      const marcaSelect = document.querySelector('select[name="marca"]');
+      const modeloSelect = document.querySelector('select[name="modelo"]');
+      if (!marcaSelect || !modeloSelect) return;
+
+      const marcaId = marcaSelect.value;
+      modeloSelect.innerHTML = '<option value="">Seleccione un modelo...</option>';
+
+      const modelosFiltrados = marcaId
+        ? modelosData.filter(modelo => {
+            if (modelo && (modelo.marca_id !== undefined && modelo.marca_id !== null)) {
+              return String(modelo.marca_id) === String(marcaId);
+            }
+            if (modelo && (modelo.asociacion_id !== undefined && modelo.asociacion_id !== null)) {
+              return String(modelo.asociacion_id) === String(marcaId);
+            }
+            return false;
+          })
+        : [];
+      modelosFiltrados.forEach(modelo => {
+        const option = document.createElement('option');
+        option.value = modelo.id;
+        option.textContent = modelo.nombre;
+        modeloSelect.appendChild(option);
+      });
+      if (modelosFiltrados.length === 0) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = marcaId ? 'No hay modelos disponibles para esta marca' : 'Seleccione una marca primero';
+        option.disabled = true;
+        modeloSelect.appendChild(option);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const tipoSelect = document.querySelector('select[name="tipo"]');
+      const marcaSelect = document.querySelector('select[name="marca"]');
+      const modeloSelect = document.querySelector('select[name="modelo"]');
+
+      if (tipoSelect) tipoSelect.addEventListener('change', actualizarMarcas);
+      if (marcaSelect) marcaSelect.addEventListener('change', actualizarModelos);
+      if (marcaSelect) marcaSelect.innerHTML = '<option value="">Seleccione una marca...</option>';
+      if (modeloSelect) modeloSelect.innerHTML = '<option value="">Seleccione un modelo...</option>';
+
+      // Si ya hay valores (volviendo de validación), reconstruir cascada respetando selección actual
+      if (tipoSelect && tipoSelect.value) {
+        const marcaSeleccionada = marcaSelect ? marcaSelect.value : '';
+        const modeloSeleccionado = modeloSelect ? modeloSelect.value : '';
+        actualizarMarcas();
+        if (marcaSelect && marcaSeleccionada) {
+          marcaSelect.value = marcaSeleccionada;
+          actualizarModelos();
+          if (modeloSelect && modeloSeleccionado) {
+            modeloSelect.value = modeloSeleccionado;
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

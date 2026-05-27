@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Políticas de Uso</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container my-5">
+    <div class="card shadow p-4">
+      <h2 class="mb-3 text-center">Políticas de Uso de la Aplicación</h2>
+      <p>
+        Bienvenido, <%= user.username %>.  
+        Antes de continuar, debes aceptar las políticas de uso de esta aplicación.
+      </p>
+
+      <div class="border rounded p-3 mb-3 bg-white" style="max-height: 300px; overflow-y:auto;">
+        <p><strong>RECUERDA LA POLÍTICA DE USO ACEPTABLE (PUA)</strong></p>
+        <p>
+          El uso de los activos informáticos de las Fuerzas Militares implica la aceptación implícita por parte de los usuarios de las normas, políticas y estándares establecidos para garantizar la seguridad informática, así como los compromisos y responsabilidades adquiridas.
+        </p>
+
+        <p>Los siguientes actos se consideran prohibidos o de obligatorio cumplimiento:</p>
+
+        <ol class="ps-3">
+          <li> El intento o violación de los controles de seguridad establecidos para la protección de los activos informáticos de las FF.MM. </li>
+<li>Realizar cualquier actividad que pudiera comprometer la seguridad de cualquier activo informático de las FF.MM. </li>
+<li>El uso sin autorización de los activos informáticos de las Fuerzas Militares. </li>
+<li>El uso no autorizado o impropio de la conexión al sistema. </li>
+<li>Intentar evadir o violar la seguridad o autenticación de usuario de cualquier host, red o cuenta. </li>
+<li>El uso indebido de las contraseñas, firmas digitales o dispositivos de autenticación. </li>
+<li>Está prohibido a cualquier usuario acceder a servicios informáticos utilizando cuentas o medios de autenticación de otros usuarios. Aún con la autorización expresa del usuario propietario de la misma. </li>
+<li>El almacenamiento, instalación, configuración ó uso de software ilegal o no autorizado o de datos no autorizados en los activos informáticos de las FF.MM. </li>
+<li>Está prohibido el uso, distribución y ejecución de software o código malicioso que cause daño,hostigamiento, molestias a personas, daño o alteración de información o traumatismos en la continuidad de los servicios informáticos ó vulnere la seguridad de los sistemas. </li>
+<li>El hurto, robo, sustracción ó uso no autorizado de: datos, información, materiales, equipos y otros elementos pertenecientes a los activos informáticos de las FF.MM. </li>
+<li>Está prohibido retirar de las instalaciones de las Fuerzas Militares o áreas bajo su administración o control, cualquier activo informático sin previa autorización. </li>
+<li> El acceso, modificación o alteración no autorizada de componentes, datos o información de los activos informáticos de las FF.MM. </li>
+<li>El uso de medios electrónicos, medios de almacenamiento, software, hardware, datos o información en medios digitales provenientes de fuentes no certificadas o de terceros sin la previa revisión o autorización del Administrador del Sistema y/o Oficial de Seguridad Informática. </li>
+<li>El servicio de internet puede ser utilizado solamente con fines autorizados y legales. Se prohíbe toda transmisión, difusión, distribución o almacenamiento de cualquier material digital o impreso- en violación de cualquier ley o regulación aplicable. Esto incluye, sin limitación alguna, todo material protegido por los derechos de autor, marcas, secretos comerciales u otros derechos de prioridad intelectual usados sin la debida autorización, y todo material obsceno o pornográfico, difamatorio o que constituya una amenaza legal. </li>
+<li>En el uso del correo electrónico, está prohibido: El Spam, el Troll, Mailbombing, reenvió o transmisión de mensajes de carácter no oficial ó la suscripción a otro usuario a una lista de correo sin su permiso. </li>
+
+<li>Realizar por internet, o a través de los activos informáticos, cualquier actividad que pudiera potencialmente traer desprestigio a las Fuerzas Militares de Colombia. </li>
+<li>Los mensajes contenidos en los correos electrónicos no pueden ser contrarios a las disposiciones del orden público, la moral, las buenas costumbres nacionales e internacionales y los usos y costumbres aplicables en internet y el respeto de los derechos de terceras personas. </li>
+<li>Está prohibido el almacenamiento y reproducción de aplicaciones, programas, archivos de audio que no estén relacionados con las actividades propias de las funciones que cumple la dependencia o el usuario. </li>
+<li>El usuario está de acuerdo en aceptar responsabilidad por todas las actividades realizadas con los activos informáticos bajo su responsabilidad y custodia o desde las cuentas asignadas para su acceso a los servicios informáticos de las Fuerzas Militares. </li>
+<li>Está prohibido el intento o el hecho de agregar, remover o modificar información identificadora o de contenido en la red, que engañe o confunda al sistema o al usuario destinatario o suplante a otro usuario utilizando su información identificadora. </li>
+<li>Las cuentas de red de las Fuerzas Militares operan con recursos compartidos. Está prohibido el uso abusivo de estos recursos por parte de un usuario en una forma tal que afecte negativamente el rendimiento de la misma. </li>
+<li>Cualquier violación o sospecha de violación de las medidas o controles de seguridad de los sistemas de información, o de las políticas de seguridad informática para las Fuerzas Militares, debe ser reportada inmediatamente por quien conozca de ellas, al Oficial de Seguridad Informática de su respectiva Unidad, para los fines pertinentes. </li>
+<li>En observancia de la Ley Estatutaria 1581 de 2012 “Por la cual se dictan disposiciones generales para la protección de datos personales”, dar cumplimiento a la Política de Datos Personales del Ejército Nacional, así como al Procedimiento de Recolección de Datos Personales. </li>
+
+        </ol>
+      </div>
+
+    <form action="/politicas/aceptar" method="POST">
+  <button type="submit" class="btn btn-primary">Aceptar</button>
+</form>
+    </div>
+  </div>
+</body>
+</html>

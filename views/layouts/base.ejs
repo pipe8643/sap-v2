@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title || 'Sistema SAP' %></title>
+  
+  <!-- Librerías externas centralizadas -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="/css/unified-styles.css" rel="stylesheet">
+  
+  <!-- Estilos específicos de página -->
+  <%- typeof styles !== 'undefined' ? styles : '' %>
+</head>
+<body class="bg-light" data-user-id="<%= typeof user !== 'undefined' ? user.id : '' %>">
+  <!-- Contenido de la página -->
+  <%- body %>
+  
+  <!-- Scripts centralizados -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="/js/qrcode.min.js"></script>
+  <script src="/js/common-functions.js"></script>
+  <script src="/js/auto-update-manager.js"></script>
+  
+  <!-- Scripts específicos de página -->
+  <%- typeof scripts !== 'undefined' ? scripts : '' %>
+</body>
+</html>

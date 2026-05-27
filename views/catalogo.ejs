@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo de <%= tabla.charAt(0).toUpperCase() + tabla.slice(1) %></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .container {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      
+      .btn-action {
+        min-width: 80px;
+        font-size: 0.8rem;
+        padding: 0.4rem 0.6rem;
+      }
+      
+      .table-responsive {
+        font-size: 0.85rem;
+      }
+      
+      .btn-group .btn {
+        font-size: 0.75rem;
+        padding: 0.3rem 0.5rem;
+      }
+      
+      .card-body {
+        padding: 1rem;
+      }
+      
+      .form-control, .form-select {
+        font-size: 0.9rem;
+      }
+    }
+
+    @media (max-width: 576px) {
+      .btn-action {
+        min-width: 60px;
+        font-size: 0.75rem;
+        padding: 0.3rem 0.4rem;
+      }
+      
+      .table td, .table th {
+        padding: 0.5rem 0.25rem;
+        font-size: 0.8rem;
+      }
+      
+      .modal-dialog {
+        margin: 0.5rem;
+      }
+      
+      .btn-group .btn {
+        font-size: 0.7rem;
+        padding: 0.25rem 0.4rem;
+      }
+    }
+
+    .btn-action {
+      min-width: 100px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-action:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    
+    .btn-primary.btn-action {
+      background: linear-gradient(45deg, #007bff, #0056b3);
+      border: none;
+    }
+    
+    .btn-danger.btn-action {
+      background: linear-gradient(45deg, #dc3545, #c82333);
+      border: none;
+    }
+    
+    .table td {
+      vertical-align: middle;
+    }
+    
+    .badge {
+      font-size: 0.8em;
+      padding: 0.5em 0.75em;
+    }
+
+    .bg-purple {
+      background-color: #6f42c1 !important;
+      color: #ffffff !important;
+    }
+
+    /* Mejorar formularios en móvil */
+    @media (max-width: 768px) {
+      .row.g-3 > .col-md-6 {
+        margin-bottom: 1rem;
+      }
+      
+      .form-label {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body class="container py-4">
+  <%
+    function badgeClassByTipo(tipoNombre) {
+      const t = String(tipoNombre || '').toLowerCase();
+      if (t.includes('portatil') || t.includes('portátil') || t.includes('computador') || t.includes('escritorio') || t.includes('pc') || t.includes('laptop')) {
+        return 'bg-primary';
+      }
+      if (t.includes('impresora')) {
+        return 'bg-warning text-dark';
+      }
+      if (t.includes('escaner') || t.includes('escáner') || t.includes('scanner')) {
+        return 'bg-purple';
+      }
+      if (t.includes('servidor') || t.includes('network') || t.includes('red')) {
+        return 'bg-dark';
+      }
+      if (t.includes('celular') || t.includes('movil') || t.includes('móvil') || t.includes('telefono') || t.includes('teléfono')) {
+        return 'bg-success';
+      }
+      return 'bg-info';
+    }
+  %>
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+    <h1 class="mb-3 mb-md-0">
+      <i class="fas fa-list-alt text-primary me-2"></i> 
+      <span class="d-none d-sm-inline">Catálogo de </span><%= tabla.charAt(0).toUpperCase() + tabla.slice(1) %>
+    </h1>
+    <div class="d-flex flex-column flex-sm-row gap-2">
+      <a href="/admin/dashboard" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i> 
+        <span class="d-none d-sm-inline">Volver al Dashboard</span>
+        <span class="d-sm-none">Volver</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Formulario para agregar -->
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header bg-primary text-white">
+      <h5 class="mb-0"><i class="fas fa-plus-circle"></i> Agregar Nuevo <%= tabla.charAt(0).toUpperCase() + tabla.slice(1) %></h5>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="/catalogos/<%= tabla %>" class="row g-3">
+        <div class="col-md-6">
+          <label for="nombre" class="form-label">
+            <i class="fas fa-tag"></i> Nombre
+          </label>
+          <input type="text" name="nombre" id="nombre" placeholder="Ingrese el nombre" required class="form-control">
+        </div>
+        
+        <% if (typeof asociaciones !== 'undefined' && asociaciones) { %>
+          <% if (tabla === 'tipo' && asociaciones.comisiones && asociaciones.comisiones.length > 0) { %>
+            <div class="col-md-6">
+              <label for="asociacion_id" class="form-label">
+                <i class="fas fa-building"></i> Comisión
+              </label>
+              <select name="asociacion_id" id="asociacion_id" class="form-select">
+                <option value="">Seleccione una comisión (opcional)</option>
+                <% asociaciones.comisiones.forEach(comision => { %>
+                  <option value="<%= comision.id %>"><%= comision.nombre %></option>
+                <% }) %>
+              </select>
+              <small class="form-text text-muted">Asocie este tipo a una comisión específica</small>
+            </div>
+          <% } else if (tabla === 'marca' && asociaciones.tipos && asociaciones.tipos.length > 0) { %>
+            <div class="col-md-6">
+              <label for="asociacion_ids" class="form-label">
+                <i class="fas fa-cube"></i> Tipos
+              </label>
+              <select name="asociacion_ids" id="asociacion_ids" class="form-select" multiple required size="6">
+                <% asociaciones.tipos.forEach(tipo => { %>
+                  <option value="<%= tipo.id %>"><%= tipo.nombre %></option>
+                <% }) %>
+              </select>
+              <small class="form-text text-muted">Puede seleccionar varios tipos para la misma marca (Ctrl/Cmd + click).</small>
+            </div>
+          <% } else if (tabla === 'modelo' && asociaciones.marcas && asociaciones.marcas.length > 0) { %>
+            <div class="col-md-6">
+              <label for="asociacion_id" class="form-label">
+                <i class="fas fa-industry"></i> Marca
+              </label>
+              <select name="asociacion_id" id="asociacion_id" class="form-select">
+                <option value="">Seleccione una marca (opcional)</option>
+                <% asociaciones.marcas.forEach(marca => { %>
+                  <option value="<%= marca.id %>"><%= marca.nombre %></option>
+                <% }) %>
+              </select>
+              <small class="form-text text-muted">Asocie este modelo a una marca específica</small>
+            </div>
+          <% } else if (tabla === 'responsable' && asociaciones.sucursales && asociaciones.sucursales.length > 0) { %>
+            <div class="col-md-6">
+              <label for="asociacion_id" class="form-label">
+                <i class="fas fa-map-marker-alt"></i> Sucursal
+              </label>
+              <select name="asociacion_id" id="asociacion_id" class="form-select">
+                <option value="">Seleccione una sucursal (opcional)</option>
+                <% asociaciones.sucursales.forEach(sucursal => { %>
+                  <option value="<%= sucursal.id %>"><%= sucursal.nombre %></option>
+                <% }) %>
+              </select>
+              <small class="form-text text-muted">Asocie este responsable a una sucursal específica</small>
+            </div>
+          <% } %>
+        <% } %>
+        
+        <div class="col-12">
+          <button type="submit" class="btn btn-success">
+            <i class="fas fa-plus"></i> Agregar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tabla de registros -->
+  <div class="card shadow-sm">
+    <div class="card-header bg-dark text-white">
+      <h5 class="mb-0"><i class="fas fa-list"></i> Lista de <%= tabla.charAt(0).toUpperCase() + tabla.slice(1) %>s</h5>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th scope="col"><i class="fas fa-hashtag"></i> ID</th>
+              <th scope="col"><i class="fas fa-tag"></i> Nombre</th>
+              <% if (typeof asociaciones !== 'undefined' && asociaciones) { %>
+                <% if (tabla === 'tipo' && asociaciones.comisiones && asociaciones.comisiones.length > 0) { %>
+                  <th scope="col"><i class="fas fa-building"></i> Comisión</th>
+                <% } else if (tabla === 'marca' && asociaciones.tipos && asociaciones.tipos.length > 0) { %>
+                  <th scope="col"><i class="fas fa-cube"></i> Tipos</th>
+                <% } else if (tabla === 'modelo' && asociaciones.marcas && asociaciones.marcas.length > 0) { %>
+                  <th scope="col"><i class="fas fa-industry"></i> Marca</th>
+                <% } else if (tabla === 'responsable' && asociaciones.sucursales && asociaciones.sucursales.length > 0) { %>
+                  <th scope="col"><i class="fas fa-map-marker-alt"></i> Sucursal</th>
+                <% } %>
+              <% } %>
+              <th scope="col"><i class="fas fa-cogs"></i> Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (datos.length > 0) { %>
+        <% datos.forEach(d => { %>
+          <tr>
+                  <td><span class="badge bg-secondary"><%= d.id %></span></td>
+                  <td><strong><%= d.nombre %></strong></td>
+                  <% if (typeof asociaciones !== 'undefined' && asociaciones) { %>
+                    <% if (tabla === 'tipo' && asociaciones.comisiones && asociaciones.comisiones.length > 0) { %>
+                      <td>
+                        <% if (d.comision_nombre) { %>
+                          <span class="badge bg-primary"><i class="fas fa-building"></i> <%= d.comision_nombre %></span>
+                        <% } else { %>
+                          <span class="text-muted"><i class="fas fa-minus-circle"></i> Sin comisión</span>
+                        <% } %>
+                      </td>
+                    <% } else if (tabla === 'marca' && asociaciones.tipos && asociaciones.tipos.length > 0) { %>
+                      <td>
+                        <% if (d.tipos_nombres) { %>
+                          <% d.tipos_nombres.split(',').map(t => t.trim()).filter(Boolean).forEach(tipoNombre => { %>
+                            <span class="badge <%= badgeClassByTipo(tipoNombre) %> me-1 mb-1"><i class="fas fa-cube"></i> <%= tipoNombre %></span>
+                          <% }) %>
+                        <% } else { %>
+                          <span class="text-muted"><i class="fas fa-minus-circle"></i> Sin tipos</span>
+                        <% } %>
+                      </td>
+                    <% } else if (tabla === 'modelo' && asociaciones.marcas && asociaciones.marcas.length > 0) { %>
+                      <td>
+                        <% if (d.marca_nombre) { %>
+                          <span class="badge bg-warning text-dark"><i class="fas fa-industry"></i> <%= d.marca_nombre %></span>
+                        <% } else { %>
+                          <span class="text-muted"><i class="fas fa-minus-circle"></i> Sin marca</span>
+                        <% } %>
+                      </td>
+                    <% } else if (tabla === 'responsable' && asociaciones.sucursales && asociaciones.sucursales.length > 0) { %>
+                      <td>
+                        <% if (d.sucursal_nombre) { %>
+                          <span class="badge bg-success"><i class="fas fa-map-marker-alt"></i> <%= d.sucursal_nombre %></span>
+                        <% } else { %>
+                          <span class="text-muted"><i class="fas fa-minus-circle"></i> Sin sucursal</span>
+                        <% } %>
+                      </td>
+                    <% } %>
+                  <% } %>
+                  <td>
+                    <div class="d-flex gap-2">
+                      <button class="btn btn-primary btn-action" onclick="editarRegistro(<%= d.id %>, '<%= d.nombre %>', '<%= (tabla === 'marca' ? (d.asociacion_ids || '') : d.asociacion_id) %>')" title="Editar">
+                        <i class="fas fa-edit me-1"></i> Editar
+                      </button>
+                      <button class="btn btn-danger btn-action" onclick="eliminarRegistro(<%= d.id %>, '<%= d.nombre %>')" title="Eliminar">
+                        <i class="fas fa-trash me-1"></i> Eliminar
+                      </button>
+                    </div>
+                  </td>
+          </tr>
+        <% }) %>
+      <% } else { %>
+        <tr>
+                <td colspan="<%= (typeof asociaciones !== 'undefined' && asociaciones && ((tabla === 'tipo' && asociaciones.comisiones && asociaciones.comisiones.length > 0) || (tabla === 'marca' && asociaciones.tipos && asociaciones.tipos.length > 0) || (tabla === 'modelo' && asociaciones.marcas && asociaciones.marcas.length > 0) || (tabla === 'responsable' && asociaciones.sucursales && asociaciones.sucursales.length > 0))) ? '4' : '3' %>" class="text-center py-5">
+                  <div class="text-muted">
+                    <i class="fas fa-inbox fa-3x mb-3"></i>
+                    <h5>No hay registros aún</h5>
+                    <p class="mb-0">Comience agregando un nuevo <%= tabla %>.</p>
+                  </div>
+                </td>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+</div>
+</div>
+
+<!-- Paginación -->
+<% if (typeof pagination !== 'undefined' && pagination && pagination.totalPages > 0) { %>
+  <%- include('partials/pagination', { pagination: pagination, urls: urls }) %>
+<% } %>
+
+  <!-- Botones de navegación -->
+  <div class="mt-4">
+    <a href="/catalogos" class="btn btn-secondary">
+      <i class="fas fa-list"></i> Ver todos los catálogos
+    </a>
+    
+    <!-- Botón de prueba para debug -->
+  </div>
+
+  <!-- Modal para editar -->
+  <div class="modal fade" id="editarModal" tabindex="-1" aria-labelledby="editarModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="editarModalLabel">
+            <i class="fas fa-edit"></i> Editar <%= tabla.charAt(0).toUpperCase() + tabla.slice(1) %>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="editarForm" method="POST">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="editNombre" class="form-label">
+                <i class="fas fa-tag"></i> Nombre
+              </label>
+              <input type="text" name="nombre" id="editNombre" class="form-control" required>
+            </div>
+            
+            <% if (typeof asociaciones !== 'undefined' && asociaciones) { %>
+              <% if (tabla === 'tipo' && asociaciones.comisiones && asociaciones.comisiones.length > 0) { %>
+                <div class="mb-3">
+                  <label for="editAsociacion" class="form-label">
+                    <i class="fas fa-building"></i> Comisión
+                  </label>
+                  <select name="asociacion_id" id="editAsociacion" class="form-select">
+                    <option value="">Seleccione una comisión (opcional)</option>
+                    <% asociaciones.comisiones.forEach(comision => { %>
+                      <option value="<%= comision.id %>"><%= comision.nombre %></option>
+                    <% }) %>
+                  </select>
+                </div>
+              <% } else if (tabla === 'marca' && asociaciones.tipos && asociaciones.tipos.length > 0) { %>
+                <div class="mb-3">
+                  <label for="editAsociacion" class="form-label">
+                    <i class="fas fa-cube"></i> Tipos
+                  </label>
+                  <select name="asociacion_ids" id="editAsociacion" class="form-select" required multiple size="6">
+                    <% asociaciones.tipos.forEach(tipo => { %>
+                      <option value="<%= tipo.id %>"><%= tipo.nombre %></option>
+                    <% }) %>
+                  </select>
+                  <small class="form-text text-muted">Puede seleccionar varios tipos para la marca.</small>
+                </div>
+              <% } else if (tabla === 'modelo' && asociaciones.marcas && asociaciones.marcas.length > 0) { %>
+                <div class="mb-3">
+                  <label for="editAsociacion" class="form-label">
+                    <i class="fas fa-industry"></i> Marca
+                  </label>
+                  <select name="asociacion_id" id="editAsociacion" class="form-select">
+                    <option value="">Seleccione una marca (opcional)</option>
+                    <% asociaciones.marcas.forEach(marca => { %>
+                      <option value="<%= marca.id %>"><%= marca.nombre %></option>
+                    <% }) %>
+                  </select>
+                </div>
+              <% } else if (tabla === 'responsable' && asociaciones.sucursales && asociaciones.sucursales.length > 0) { %>
+                <div class="mb-3">
+                  <label for="editAsociacion" class="form-label">
+                    <i class="fas fa-map-marker-alt"></i> Sucursal
+                  </label>
+                  <select name="asociacion_id" id="editAsociacion" class="form-select">
+                    <option value="">Seleccione una sucursal (opcional)</option>
+                    <% asociaciones.sucursales.forEach(sucursal => { %>
+                      <option value="<%= sucursal.id %>"><%= sucursal.nombre %></option>
+                    <% }) %>
+                  </select>
+                </div>
+              <% } %>
+            <% } %>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+              <i class="fas fa-times"></i> Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-save"></i> Guardar Cambios
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Variable de tabla actual (pasada desde el servidor)
+    const tabla = '<%= tabla %>';
+    
+    // Función para editar registro
+    function editarRegistro(id, nombre, asociacionId) {
+      
+      // Verificar que los elementos existen
+      const editNombre = document.getElementById('editNombre');
+      const editAsociacion = document.getElementById('editAsociacion');
+      const editarForm = document.getElementById('editarForm');
+      const modalElement = document.getElementById('editarModal');
+      
+      if (!editNombre || !editarForm || !modalElement) {
+        alert('Error: No se pueden cargar los elementos del formulario');
+        return;
+      }
+      
+      // Llenar el formulario
+      editNombre.value = nombre;
+      
+      if (editAsociacion) {
+        if (tabla === 'marca') {
+          const ids = String(asociacionId || '')
+            .split(',')
+            .map(v => v.trim())
+            .filter(Boolean);
+          Array.from(editAsociacion.options).forEach(option => {
+            option.selected = ids.includes(option.value);
+          });
+        } else {
+          editAsociacion.value = asociacionId || '';
+        }
+      }
+      
+      // Establecer la acción del formulario
+      editarForm.action = `/catalogos/${tabla}/${id}/editar`;
+      
+      // Mostrar el modal
+      try {
+        const modal = new bootstrap.Modal(modalElement);
+        modal.show();
+      } catch (error) {
+        alert('Error mostrando el modal de edición');
+      }
+    }
+    
+    // Función para eliminar registro
+    function eliminarRegistro(id, nombre) {
+      
+      if (confirm(`¿Está seguro que desea eliminar "${nombre}"?\n\nEsta acción no se puede deshacer.`)) {
+        const url = `/catalogos/${tabla}/${id}/eliminar`;
+        
+        fetch(url, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then(data => {
+          if (data.success) {
+            alert('Registro eliminado correctamente');
+            location.reload();
+          } else {
+            alert('Error: ' + (data.error || 'No se pudo eliminar el registro'));
+          }
+        })
+        .catch(error => {
+          alert('Error al eliminar el registro: ' + error.message);
+        });
+      }
+    }
+    
+    // Hacer las funciones globales
+    window.editarRegistro = editarRegistro;
+    window.eliminarRegistro = eliminarRegistro;
+    
+    // Inicialización cuando la página carga
+    document.addEventListener('DOMContentLoaded', function() {
+      // Inicialización completa
+    });
+  </script>
+
+  <!-- Botón de cerrar sesión fijo incluido -->
+  <%- include('partials/logout-button') %>
+
+</body>
+</html>

@@ -1,0 +1,2517 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard de Administración</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="/css/table-headers-unified.css" rel="stylesheet">
+  <style>
+    /* Estilos para cabeceras de tablas */
+    .thead-primary {
+      background: #0979db !important;
+      color: #ffffff !important;
+      font-weight: 600;
+    }
+    
+    .thead-primary th {
+      border-color: rgba(255, 255, 255, 0.3) !important;
+      padding: 1rem 0.75rem !important;
+      vertical-align: middle !important;
+      color: #ffffff !important;
+      background-color: #0979db !important;
+    }
+    
+    .thead-primary th i,
+    .thead-primary th svg {
+      color: #ffffff !important;
+      margin-right: 0.5rem;
+      font-size: 1rem;
+    }
+    
+    .thead-primary:hover {
+      background: #8bc4e0 !important;
+    }
+    
+    .thead-primary:hover th {
+      background-color: #8bc4e0 !important;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .container {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      
+      .nav-tabs {
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      
+      .nav-tabs .nav-link {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.75rem;
+        margin-bottom: 5px;
+      }
+      
+      .btn-group-mobile {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 10px;
+      }
+      
+      .btn-group-mobile .btn {
+        flex: 1;
+        min-width: 120px;
+        font-size: 0.8rem;
+        padding: 0.4rem 0.6rem;
+      }
+    }
+
+    /* Tamaño uniforme para los gráficos */
+    #chartTipo, #chartMarca, #chartModelo {
+      max-width: 250px;
+      max-height: 300px;
+      margin: auto;
+    }
+    
+    /* Mejorar la leyenda de los gráficos */
+    .chartjs-legend {
+      font-size: 12px;
+      text-align: center;
+    }
+    
+    /* Asegurar que los emojis se muestren correctamente */
+    .chartjs-legend li {
+      display: inline-block;
+      margin: 5px;
+    }
+    
+    /* Estilos para las leyendas personalizadas con iconos */
+    .custom-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid #ddd;
+      border-radius: 15px;
+      padding: 5px 10px;
+      font-size: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .legend-icon {
+      width: 16px;
+      height: 16px;
+      margin-right: 5px;
+      object-fit: contain;
+    }
+    
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    /* Tarjetas con altura consistente */
+    .card {
+      min-height: 150px;
+      border-radius: 15px;
+    }
+
+    /* Encabezados centrados y más bonitos */
+    .card h6 {
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+
+    /* Tablas responsive */
+    .table-responsive {
+      border-radius: 0.375rem;
+    }
+
+    /* Ajustes específicos para evitar scroll horizontal en Ítems Nuevos */
+    #tablaItemsNuevos {
+      table-layout: fixed;
+      width: 100%;
+      font-size: 0.86rem;
+    }
+
+    #tablaItemsNuevos th,
+    #tablaItemsNuevos td {
+      padding: 0.45rem 0.35rem;
+      vertical-align: middle;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    #tablaItemsNuevos th {
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    #tablaItemsNuevos .cell-compact {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    #tablaItemsNuevos .observaciones-cell {
+      max-height: 3.2em;
+      overflow: hidden;
+      line-height: 1.25;
+    }
+
+    #tablaItemsNuevos .acciones-cell .btn-group {
+      display: flex;
+      width: 100%;
+      gap: 0.25rem;
+    }
+
+    #tablaItemsNuevos .acciones-cell .btn {
+      flex: 1 1 auto;
+      padding: 0.25rem 0.4rem;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    #tablaItemsNuevos .acciones-cell .btn i {
+      margin-right: 0.2rem !important;
+    }
+
+    /* Mejorar botones en móvil */
+    @media (max-width: 576px) {
+      .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+      }
+      
+      .table td, .table th {
+        padding: 0.5rem 0.25rem;
+        font-size: 0.8rem;
+      }
+      
+      .modal-dialog {
+        margin: 0.5rem;
+      }
+    }
+
+    /* Navegación móvil mejorada */
+    .mobile-nav {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .desktop-nav {
+        display: none;
+      }
+      
+      .mobile-nav {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body class="bg-light">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <div class="container my-4">
+    <!-- Bienvenida -->
+    <div class="text-center mb-4">
+      <h1 class="fw-bold">Panel de Administración</h1>
+      <p class="text-muted">Bienvenido, <%= user.username %> | Rol: <%= user.rol %></p>
+    </div>
+
+    <!-- Métricas rápidas -->
+    <div class="row text-center mb-4">
+      <div class="col-md-2">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <div class="d-flex align-items-center justify-content-center mb-2">
+              <i class="fas fa-users text-primary me-2" style="font-size: 1.5rem;"></i>
+              <h6 class="mb-0">Usuarios</h6>
+            </div>
+            <h2 class="fw-bold text-primary"><%= totalUsuarios %></h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <div class="d-flex align-items-center justify-content-center mb-2">
+              <i class="fas fa-clock text-warning me-2" style="font-size: 1.5rem;"></i>
+              <h6 class="mb-0">Solicitudes Pendientes</h6>
+            </div>
+            <h2 class="fw-bold text-warning"><%= totalSolicitudesPendientes || 0 %></h2>
+          </div>
+        </div>
+      </div>
+      <% 
+        // Mostrar métrica de solicitudes nuevos items solo si hay solicitudes pendientes
+        const solicitudesPendientesCount = typeof solicitudesNuevosCount !== 'undefined' ? solicitudesNuevosCount : 0;
+        const mostrarMetricaNuevosItems = solicitudesPendientesCount > 0;
+      %>
+      <% if (mostrarMetricaNuevosItems) { %>
+      <div class="col-md-2">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <div class="d-flex align-items-center justify-content-center mb-2">
+              <i class="fas fa-plus-circle text-info me-2" style="font-size: 1.5rem;"></i>
+              <h6 class="mb-0">Solicitudes Nuevos Items</h6>
+            </div>
+            <h2 class="fw-bold text-info"><%= solicitudesPendientesCount %></h2>
+          </div>
+        </div>
+      </div>
+      <% } %>
+      <div class="col-md-2">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <div class="d-flex align-items-center justify-content-center mb-2">
+              <i class="fas fa-check-circle text-success me-2" style="font-size: 1.5rem;"></i>
+              <h6 class="mb-0">Solicitudes Items Aprobadas</h6>
+            </div>
+            <h2 class="fw-bold text-success"><%= totalSolicitudesAprobadas || 0 %></h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <div class="d-flex align-items-center justify-content-center mb-2">
+              <i class="fas fa-trash-alt text-danger me-2" style="font-size: 1.5rem;"></i>
+              <h6 class="mb-0">Ítems Eliminados</h6>
+            </div>
+            <h2 class="fw-bold text-danger"><%= itemsEliminados.length %></h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <div class="d-flex align-items-center justify-content-center mb-2">
+              <i class="fas fa-building text-success me-2" style="font-size: 1.5rem;"></i>
+              <h6 class="mb-0">Comisiones Activas</h6>
+            </div>
+            <h2 class="fw-bold text-success"><%= comisiones.length %></h2>
+          </div>
+        </div>
+      </div>
+    
+    </div>
+
+    <!-- Navegación Desktop -->
+    <div class="desktop-nav">
+      <ul class="nav nav-tabs align-items-center" id="adminTabs" role="tablist">
+        <li class="nav-item"><button class="nav-link active" id="usuarios-tab" data-bs-toggle="tab" data-bs-target="#usuarios" type="button" role="tab"><i class="fas fa-users me-1"></i>Usuarios</button></li>
+        <li class="nav-item"><button class="nav-link" id="solicitudes-tab" data-bs-toggle="tab" data-bs-target="#solicitudes" type="button" role="tab"><i class="fas fa-file-alt me-1"></i>Solicitudes</button></li>
+        <li class="nav-item"><button class="nav-link" id="items-nuevos-tab" data-bs-toggle="tab" data-bs-target="#items-nuevos" type="button" role="tab"><i class="fas fa-plus-circle me-1"></i>Ítems Nuevos</button></li>
+        <li class="nav-item"><button class="nav-link" id="items-tab" data-bs-toggle="tab" data-bs-target="#items" type="button" role="tab"><i class="fas fa-tasks me-1"></i>Solicitud en proceso</button></li>
+        <li class="nav-item"><button class="nav-link" id="inventarios-tab" data-bs-toggle="tab" data-bs-target="#inventarios" type="button" role="tab"><i class="fas fa-boxes me-1"></i>Inventarios</button></li>
+        <li class="nav-item"><button class="nav-link" id="actas-mensuales-tab" data-bs-toggle="tab" data-bs-target="#actas-mensuales" type="button" role="tab"><i class="fas fa-file-pdf me-1"></i>Actas Mensuales</button></li>
+        <li class="nav-item"><button class="nav-link" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logs" type="button" role="tab"><i class="fas fa-history me-1"></i>Logs Inventario</button></li>
+        <li class="nav-item"><button class="nav-link" id="metricas-tab" data-bs-toggle="tab" data-bs-target="#metricas" type="button" role="tab"><i class="fas fa-chart-bar me-1"></i>Métricas</button></li>
+
+        <li class="nav-item ms-auto">
+          <div class="btn-group" role="group">
+            <a href="/admin/users/create" class="btn btn-success btn-sm"><i class="fas fa-user-plus me-1"></i>Crear usuario</a>
+            <a href="/catalogos" class="btn btn-info btn-sm"><i class="fas fa-list me-1"></i>Catálogos</a>
+            <a href="/admin/solicitudes" class="btn btn-warning btn-sm"><i class="fas fa-plus me-1"></i>Solicitudes</a>
+            <a href="/admin/logs" class="btn btn-secondary btn-sm"><i class="fas fa-file-alt me-1"></i>Logs</a>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Navegación Móvil -->
+    <div class="mobile-nav">
+      <div class="row">
+        <div class="col-12">
+          <ul class="nav nav-pills nav-fill" id="adminTabsMobile" role="tablist">
+            <li class="nav-item"><button class="nav-link active" id="usuarios-tab-mobile" data-bs-toggle="tab" data-bs-target="#usuarios" type="button" role="tab"><i class="fas fa-users"></i><br><small>Usuarios</small></button></li>
+            <li class="nav-item"><button class="nav-link" id="solicitudes-tab-mobile" data-bs-toggle="tab" data-bs-target="#solicitudes" type="button" role="tab"><i class="fas fa-file-alt"></i><br><small>Solicitudes</small></button></li>
+            <li class="nav-item"><button class="nav-link" id="items-nuevos-tab-mobile" data-bs-toggle="tab" data-bs-target="#items-nuevos" type="button" role="tab"><i class="fas fa-plus-circle"></i><br><small>Ítems Nuevos</small></button></li>
+            <li class="nav-item"><button class="nav-link" id="items-tab-mobile" data-bs-toggle="tab" data-bs-target="#items" type="button" role="tab"><i class="fas fa-tasks"></i><br><small>En proceso</small></button></li>
+            <li class="nav-item"><button class="nav-link" id="inventarios-tab-mobile" data-bs-toggle="tab" data-bs-target="#inventarios" type="button" role="tab"><i class="fas fa-boxes"></i><br><small>Inventarios</small></button></li>
+            <li class="nav-item"><button class="nav-link" id="actas-mensuales-tab-mobile" data-bs-toggle="tab" data-bs-target="#actas-mensuales" type="button" role="tab"><i class="fas fa-file-pdf"></i><br><small>Actas</small></button></li>
+            <li class="nav-item"><button class="nav-link" id="logs-tab-mobile" data-bs-toggle="tab" data-bs-target="#logs" type="button" role="tab"><i class="fas fa-history"></i><br><small>Logs</small></button></li>
+            <li class="nav-item"><button class="nav-link" id="metricas-tab-mobile" data-bs-toggle="tab" data-bs-target="#metricas" type="button" role="tab"><i class="fas fa-chart-bar"></i><br><small>Métricas</small></button></li>
+          </ul>
+        </div>
+      </div>
+      
+      <!-- Botones de acción móvil -->
+      <div class="btn-group-mobile mt-3">
+        <a href="/admin/users/create" class="btn btn-success btn-sm"><i class="fas fa-user-plus me-1"></i>Crear</a>
+        <a href="/catalogos" class="btn btn-info btn-sm"><i class="fas fa-list me-1"></i>Catálogos</a>
+        <a href="/admin/solicitudes" class="btn btn-warning btn-sm"><i class="fas fa-plus me-1"></i>Solicitudes</a>
+        <a href="/admin/logs" class="btn btn-secondary btn-sm"><i class="fas fa-file-alt me-1"></i>Logs</a>
+      </div>
+    </div>
+
+    <div class="tab-content mt-3" id="adminTabsContent">
+
+      <!-- Usuarios -->
+      <div class="tab-pane fade show active" id="usuarios" role="tabpanel" aria-labelledby="usuarios-tab">
+        <% if (users.length > 0) { %>
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead class="thead-primary">
+                <tr>
+                  <th><i class="fas fa-hashtag me-1"></i>ID</th>
+                  <th><i class="fas fa-user me-1"></i>Usuario</th>
+                  <th><i class="fas fa-envelope me-1"></i>Email</th>
+                  <th><i class="fas fa-user-tag me-1"></i>Rol</th>
+                  <th><i class="fas fa-building me-1"></i>Comisión</th>
+                  <th><i class="fas fa-map-marker-alt me-1"></i>Sucursal</th>
+                  <th><i class="fas fa-cogs me-1"></i>Opciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% users.forEach(u => { %>
+                  <tr>
+                    <td><span class="badge bg-secondary"><%= u.id %></span></td>
+                    <td><strong><%= u.username %></strong></td>
+                    <td><%= u.email %></td>
+                    <td><span class="badge bg-primary"><%= u.rol %></span></td>
+                    <td><%= u.comision %></td>
+                    <td><%= u.sucursal %></td>
+                    <td>
+                      <div class="btn-group" role="group">
+                        <a href="/admin/users/edit/<%= u.id %>" class="btn btn-sm btn-primary" title="Editar usuario">
+                          <i class="fas fa-edit"></i>
+                          <span class="d-none d-md-inline ms-1">Editar</span>
+                        </a>
+                        <form action="/admin/users/delete/<%= u.id %>" method="POST" style="display:inline;">
+                          <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Seguro que deseas eliminar este usuario?');" title="Eliminar usuario">
+                            <i class="fas fa-trash"></i>
+                            <span class="d-none d-md-inline ms-1">Eliminar</span>
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Paginación de usuarios -->
+          <% if (typeof usersPagination !== 'undefined' && usersPagination) { %>
+            <% if (usersPagination && usersPagination.totalPages > 0) { %>
+              <%- include('../partials/pagination', { pagination: usersPagination, urls: usersUrls }) %>
+            <% } %>
+          <% } %>
+        <% } else { %>
+          <p class="text-muted">No hay usuarios.</p>
+        <% } %>
+      </div>
+
+      <!-- Solicitudes -->
+      <div class="tab-pane fade" id="solicitudes" role="tabpanel" aria-labelledby="solicitudes-tab">
+        <% if (solicitudes.length > 0) { %>
+          <table class="table table-hover">
+            <thead class="thead-primary"><tr><th>ID</th><th>Usuario</th><th>Comisión</th><th>Fecha</th><th>Estado</th></tr></thead>
+            <tbody>
+              <% solicitudes.forEach(s => { %>
+                <tr>
+                  <td><%= s.id %></td>
+                  <td><%= s.usuario %></td>
+                  <td><%= s.comision %></td>
+                  <td><%= s.created_at.toLocaleString() %></td>
+                  <td>
+                    <% if (s.estado === 'pendiente') { %>
+                      <span class="badge bg-warning text-dark">pendiente</span>
+                    <% } else if (s.estado === 'aprobada_en_espera_de_evidencia') { %>
+                      <span class="badge bg-info text-dark">aprobada_en_espera_de_evidencia</span>
+                    <% } else if (s.estado === 'finalizada' || s.estado === 'aprobado') { %>
+                      <span class="badge bg-success"><%= s.estado %></span>
+                    <% } else if (s.estado === 'rechazada' || s.estado === 'rechazado') { %>
+                      <span class="badge bg-danger"><%= s.estado %></span>
+                    <% } else { %>
+                      <span class="badge bg-secondary"><%= s.estado %></span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (s.estado === 'pendiente') { %>
+                      <form action="/admin/solicitudes/<%= s.id %>/aprobar" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-success">✔️ Aprobar</button>
+                      </form>
+                      <form action="/admin/solicitudes/<%= s.id %>/rechazar" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-danger">❌ Rechazar</button>
+                      </form>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          
+          <!-- Paginación de solicitudes -->
+          <% if (typeof solicitudesPagination !== 'undefined' && solicitudesPagination) { %>
+            <% if (solicitudesPagination && solicitudesPagination.totalPages > 0) { %>
+              <%- include('../partials/pagination', { pagination: solicitudesPagination, urls: solicitudesUrls }) %>
+            <% } %>
+          <% } %>
+        <% } else { %>
+          <p class="text-muted">No hay solicitudes.</p>
+        <% } %>
+      </div>
+
+      <!-- Ítems Nuevos -->
+      <div class="tab-pane fade" id="items-nuevos" role="tabpanel" aria-labelledby="items-nuevos-tab">
+        <div class="card mb-4 shadow-sm">
+          <div class="card-header bg-warning text-dark">
+            <i class="fas fa-plus-circle me-2"></i>Solicitudes de Ítems Nuevos
+          </div>
+          <div class="card-body">
+            <% if (typeof itemsNuevos !== 'undefined' && itemsNuevos.length > 0) { %>
+              <div class="table-responsive">
+                <table class="table table-striped table-sm align-middle" id="tablaItemsNuevos">
+                  <colgroup>
+                    <col style="width: 5%;">
+                    <col style="width: 10%;">
+                    <col style="width: 12%;">
+                    <col style="width: 9%;">
+                    <col style="width: 9%;">
+                    <col style="width: 9%;">
+                    <col style="width: 7%;">
+                    <col style="width: 10%;">
+                    <col style="width: 14%;">
+                    <col style="width: 15%;">
+                  </colgroup>
+                  <thead class="thead-primary">
+                    <tr>
+                      <th><i class="fas fa-hashtag me-1"></i>ID</th>
+                      <th><i class="fas fa-user me-1"></i>Usuario</th>
+                      <th><i class="fas fa-barcode me-1"></i>Número Inventario</th>
+                      <th><i class="fas fa-cube me-1"></i>Tipo</th>
+                      <th><i class="fas fa-industry me-1"></i>Marca</th>
+                      <th><i class="fas fa-tag me-1"></i>Modelo</th>
+                      <th><i class="fas fa-sort-numeric-up me-1"></i>Cantidad</th>
+                      <th><i class="fas fa-info-circle me-1"></i>Estado</th>
+                      <th><i class="fas fa-comment-alt me-1"></i>Observaciones</th>
+                      <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% itemsNuevos.forEach(item => { %>
+                      <tr>
+                        <td><span class="badge bg-secondary"><%= item.id %></span></td>
+                        <td><strong class="cell-compact" title="<%= item.usuario || 'N/A' %>"><%= item.usuario || 'N/A' %></strong></td>
+                        <td><code class="cell-compact" title="<%= item.numero_inventario %>"><%= item.numero_inventario %></code></td>
+                        <td><span class="cell-compact" title="<%= item.tipo_nombre || 'N/A' %>"><%= item.tipo_nombre || 'N/A' %></span></td>
+                        <td><span class="cell-compact" title="<%= item.marca_nombre || 'N/A' %>"><%= item.marca_nombre || 'N/A' %></span></td>
+                        <td><span class="cell-compact" title="<%= item.modelo_nombre || 'N/A' %>"><%= item.modelo_nombre || 'N/A' %></span></td>
+                        <td><span class="badge bg-info"><%= item.cantidad %></span></td>
+                        <td>
+                          <span class="badge <%= item.estado === 'pendiente' ? 'bg-warning text-dark' : (item.estado === 'aprobada' ? 'bg-success' : 'bg-danger') %>">
+                            <i class="fas fa-<%= item.estado === 'pendiente' ? 'clock' : (item.estado === 'aprobada' ? 'check' : 'times') %> me-1"></i>
+                            <%= item.estado %>
+                          </span>
+                        </td>
+                        <td class="observaciones-cell">
+                          <% if (item.observaciones) { %>
+                            <div class="text-muted small">
+                              <i class="fas fa-comment me-1"></i>
+                              <%= item.observaciones.length > 100 ? item.observaciones.substring(0, 100) + '...' : item.observaciones %>
+                            </div>
+                          <% } else { %>
+                            <span class="text-muted">
+                              <i class="fas fa-minus me-1"></i>Sin observaciones
+                            </span>
+                          <% } %>
+                        </td>
+                        <td class="acciones-cell">
+                          <% if (item.estado === 'pendiente') { %>
+                            <div class="btn-group" role="group">
+                              <button type="button" class="btn btn-success btn-sm" title="Aprobar ítem" data-bs-toggle="modal" data-bs-target="#aprobarItemModal<%= item.id %>">
+                                <i class="fas fa-check me-1"></i>
+                                <span class="d-none d-lg-inline">Aprobar</span>
+                              </button>
+                              <button type="button" class="btn btn-danger btn-sm" title="Rechazar ítem" data-bs-toggle="modal" data-bs-target="#rechazarItemModal<%= item.id %>">
+                                <i class="fas fa-times me-1"></i>
+                                <span class="d-none d-lg-inline">Rechazar</span>
+                              </button>
+                            </div>
+                          <% } else { %>
+                            <button class="btn btn-secondary btn-sm" disabled>
+                              <i class="fas fa-<%= item.estado === 'aprobada' ? 'check' : 'times' %> me-1"></i>
+                              <%= item.estado.charAt(0).toUpperCase() + item.estado.slice(1) %>
+                            </button>
+                          <% } %>
+                        </td>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+              
+              <!-- Paginación de ítems nuevos -->
+              <% if (typeof itemsNuevosPagination !== 'undefined' && itemsNuevosPagination) { %>
+                <% if (itemsNuevosPagination && itemsNuevosPagination.totalPages > 0) { %>
+                  <%- include('../partials/pagination', { pagination: itemsNuevosPagination, urls: itemsNuevosUrls }) %>
+                <% } %>
+              <% } %>
+            <% } else { %>
+              <p class="text-muted">No hay solicitudes de ítems nuevos.</p>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Solicitudes en proceso -->
+      <div class="tab-pane fade" id="items" role="tabpanel" aria-labelledby="items-tab">
+        <% if (itemsEliminados.length > 0) { %>
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead class="thead-primary">
+                <tr>
+                  <th><i class="fas fa-hashtag me-1"></i># Inv</th>
+                  <th><i class="fas fa-random me-1"></i>Requerimiento</th>
+                  <th><i class="fas fa-info-circle me-1"></i>Estado solicitud</th>
+                  <th><i class="fas fa-cube me-1"></i>Tipo</th>
+                  <th><i class="fas fa-industry me-1"></i>Marca</th>
+                  <th><i class="fas fa-tag me-1"></i>Modelo</th>
+                  <th><i class="fas fa-barcode me-1"></i>Serial</th>
+                  <th><i class="fas fa-sort-numeric-up me-1"></i>Cantidad</th>
+                  <th><i class="fas fa-user me-1"></i>Responsable</th>
+                  <th><i class="fas fa-map-marker-alt me-1"></i>Sucursal</th>
+                  <th><i class="fas fa-cogs me-1"></i>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% itemsEliminados.forEach(item => { %>
+                  <tr>
+                    <td><span class="badge bg-primary"><%= item.numero_inventario %></span></td>
+                    <td>
+                      <% if (item.tipo_requerimiento === 'traspaso') { %>
+                        <span class="badge bg-primary">Traspaso</span>
+                      <% } else { %>
+                        <span class="badge bg-secondary">Eliminación</span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <% if (item.solicitud_estado === 'aprobada_en_espera_de_evidencia') { %>
+                        <span class="badge bg-info text-dark">Esperando evidencia</span>
+                      <% } else if (item.solicitud_estado === 'finalizada') { %>
+                        <span class="badge bg-success">Finalizada</span>
+                      <% } else { %>
+                        <span class="badge bg-secondary"><%= item.solicitud_estado || 'N/A' %></span>
+                      <% } %>
+                    </td>
+                    <td><%= item.tipo_nombre || 'N/A' %></td>
+                    <td><%= item.marca_nombre || 'N/A' %></td>
+                    <td><%= item.modelo_nombre || 'N/A' %></td>
+                    <td><code><%= item.serial %></code></td>
+                    <td><span class="badge bg-info"><%= item.cantidad %></span></td>
+                    <td><%= item.responsable_nombre || 'N/A' %></td>
+                    <td><%= item.sucursal_nombre || 'N/A' %></td>
+                    <td>
+                      <% if (item.tipo_requerimiento === 'traspaso' && item.solicitud_id) { %>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-warning"
+                          data-bs-toggle="modal"
+                          data-bs-target="#traspasoSolicitudModal<%= item.solicitud_id %>">
+                          <i class="fas fa-exchange-alt me-1"></i>Traspasar
+                        </button>
+                      <% } else { %>
+                        <span class="text-muted small">Sin acción</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <% itemsEliminados
+            .filter(item => item.tipo_requerimiento === 'traspaso' && item.solicitud_id)
+            .forEach(item => { %>
+            <div class="modal fade" id="traspasoSolicitudModal<%= item.solicitud_id %>" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <form action="/admin/solicitudes/<%= item.solicitud_id %>/traspasar-item" method="POST" class="modal-content">
+                  <div class="modal-header bg-warning">
+                    <h5 class="modal-title">Traspasar ítem <%= item.numero_inventario %></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label">Nueva sucursal</label>
+                      <select name="nueva_sucursal" class="form-select js-sucursal-traspaso" required>
+                        <option value="">Seleccione...</option>
+                        <% sucursales.forEach(s => { %>
+                          <option value="<%= s.id %>"><%= s.nombre %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Nuevo responsable</label>
+                      <select name="nuevo_responsable" class="form-select js-responsable-traspaso" required>
+                        <option value="">Seleccione...</option>
+                        <% responsables.forEach(r => { %>
+                          <option value="<%= r.id %>" data-sucursal-id="<%= r.sucursal_id %>"><%= r.nombre %></option>
+                        <% }) %>
+                      </select>
+                      <small class="text-muted">Debe corresponder a la sucursal seleccionada.</small>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning">Confirmar traspaso</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          <% }) %>
+          
+          <!-- Paginación de ítems eliminados -->
+          <% if (typeof itemsEliminadosPagination !== 'undefined' && itemsEliminadosPagination) { %>
+            <% if (itemsEliminadosPagination && itemsEliminadosPagination.totalPages > 0) { %>
+              <%- include('../partials/pagination', { pagination: itemsEliminadosPagination, urls: itemsEliminadosUrls }) %>
+            <% } %>
+          <% } %>
+        <% } else { %>
+          <p class="text-muted">No hay solicitudes en proceso.</p>
+        <% } %>
+      </div>
+          <!-- Inventarios -->
+  <div class="tab-pane fade" id="inventarios" role="tabpanel" aria-labelledby="inventarios-tab">
+    <ul class="nav nav-pills mt-3" id="inventarioTabs" role="tablist">
+      <li class="nav-item"><button class="nav-link active" id="almacen-tab" data-bs-toggle="tab" data-bs-target="#almacen" type="button" role="tab">Almacén</button></li>
+      <li class="nav-item"><button class="nav-link" id="comunicaciones-tab" data-bs-toggle="tab" data-bs-target="#comunicaciones" type="button" role="tab">Comunicaciones</button></li>
+      <li class="nav-item"><button class="nav-link" id="intendencia-tab" data-bs-toggle="tab" data-bs-target="#intendencia" type="button" role="tab">Intendencia</button></li>
+      <li class="nav-item"><button class="nav-link" id="sanidad-tab" data-bs-toggle="tab" data-bs-target="#sanidad" type="button" role="tab">Sanidad</button></li>
+      <li class="nav-item"><button class="nav-link" id="transportes-tab" data-bs-toggle="tab" data-bs-target="#transportes" type="button" role="tab">Transportes</button></li>
+    </ul>
+
+    <div class="tab-content mt-3" id="inventarioTabsContent">
+
+      <!-- Almacén -->
+      <div class="tab-pane fade show active" id="almacen" role="tabpanel" aria-labelledby="almacen-tab">
+        <a href="/admin/export/5" class="btn btn-outline-success btn-sm mb-2">📥 Exportar a Excel</a>
+        <button class="btn btn-outline-primary btn-sm mb-2 ms-2" onclick="mostrarModalEtiquetas('almacen')">📝 Imprimir Etiquetas</button>
+        <button class="btn btn-outline-dark btn-sm mb-2 ms-2" onclick="abrirModalActas(5, 'Almacén')">📄 Ver actas</button>
+        <% if (almacen && almacen.length > 0) { %>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover" id="tablaAlmacén">
+              <thead class="thead-primary">
+                <tr>
+                  <th><i class="fas fa-hashtag me-1"></i>#</th>
+                  <th><i class="fas fa-cube me-1"></i>Tipo</th>
+                  <th><i class="fas fa-industry me-1"></i>Marca</th>
+                  <th><i class="fas fa-tag me-1"></i>Modelo</th>
+                  <th><i class="fas fa-barcode me-1"></i>Serial</th>
+                  <th><i class="fas fa-sort-numeric-up me-1"></i>Cantidad</th>
+                  <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% almacen.forEach(item => { %>
+                  <tr>
+                    <td><span class="badge bg-primary"><%= item.numero_inventario %></span></td>
+                    <td><%= item.tipo %></td>
+                    <td><%= item.marca %></td>
+                    <td><%= item.modelo %></td>
+                    <td><code><%= item.serial %></code></td>
+                    <td><span class="badge bg-info"><%= item.cantidad %></span></td>
+                    <td>
+                      <div class="btn-group" role="group">
+                        <a href="/admin/inventario/<%= item.id %>/editar?tabla=Almacén" class="btn btn-sm btn-primary" title="Editar ítem">
+                          <i class="fas fa-edit"></i>
+                          <span class="d-none d-lg-inline ms-1">Editar</span>
+                        </a>
+                        <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#traspasoModalAlmacén<%= item.id %>" title="Traspasar ítem">
+                          <i class="fas fa-exchange-alt"></i>
+                          <span class="d-none d-lg-inline ms-1">Traspasar</span>
+                        </button>
+                      </div>
+                    </td>
+                   </tr> 
+                <% }) %> 
+              </tbody>
+            </table>
+          </div>
+          <!-- Modales fuera de la tabla -->
+          <% almacen.forEach(item => { %>
+            <div class="modal" id="traspasoModalAlmacén<%= item.id %>" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+              <div class="modal-dialog">
+                <form action="/admin/inventario/almacen/<%= item.id %>/traspasar" method="POST" class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Traspasar Ítem <%= item.numero_inventario %></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label">Nueva sucursal</label>
+                      <select name="nueva_sucursal" class="form-select" required>
+                        <% sucursales.forEach(s => { %>
+                          <option value="<%= s.id %>"><%= s.nombre %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Nuevo responsable</label>
+                      <select name="nuevo_responsable" class="form-select" required>
+                        <% responsables.forEach(r => { %>
+                          <option value="<%= r.id %>"><%= r.nombre %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="submit" class="btn btn-warning">Confirmar traspaso</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          <% }) %>
+          
+          <!-- Paginación de Almacén -->
+          <% if (typeof almacenPagination !== 'undefined' && almacenPagination && almacenPagination.totalPages > 0) { %>
+            <%- include('../partials/pagination', { pagination: almacenPagination, urls: almacenUrls }) %>
+          <% } %>
+        <% } else { %>
+          <p class="text-muted">No hay registros en Almacén.</p>
+        <% } %>
+      </div>
+
+      <!-- Comunicaciones -->
+      <div class="tab-pane fade" id="comunicaciones" role="tabpanel" aria-labelledby="comunicaciones-tab">
+        <a href="/admin/export/4" class="btn btn-outline-success btn-sm mb-2">📥 Exportar a Excel</a>
+        <button class="btn btn-outline-primary btn-sm mb-2 ms-2" onclick="mostrarModalEtiquetas('comunicaciones')">📝 Imprimir Etiquetas</button>
+        <button class="btn btn-outline-dark btn-sm mb-2 ms-2" onclick="abrirModalActas(4, 'Comunicaciones')">📄 Ver actas</button>
+        <% if (comunicaciones && comunicaciones.length > 0) { %>
+          <table class="table table-sm table-hover" id="tablaComunicaciones">
+            <thead><tr><th>#</th><th>Tipo</th><th>Marca</th><th>Modelo</th><th>Serial</th><th>Cantidad</th><th>Acciones</th></tr></thead>
+            <tbody>
+              <% comunicaciones.forEach(item => { %>
+                <tr>
+                  <td><%= item.numero_inventario %></td>
+                  <td><%= item.tipo %></td>
+                  <td><%= item.marca %></td>
+                  <td><%= item.modelo %></td>
+                  <td><%= item.serial %></td>
+                  <td><%= item.cantidad %></td>
+                  <td>
+                      <a href="/admin/inventario/<%= item.id %>/editar?tabla=Comunicaciones" class="btn btn-sm btn-primary">✏️ Editar</a>
+                    <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#traspasoModalComunicaciones<%= item.id %>">🔄 Traspasar</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <!-- Modales fuera de la tabla -->
+          <% comunicaciones.forEach(item => { %>
+            <div class="modal" id="traspasoModalComunicaciones<%= item.id %>" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+              <div class="modal-dialog">
+                <form action="/admin/inventario/comunicaciones/<%= item.id %>/traspasar" method="POST" class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Traspasar Ítem <%= item.numero_inventario %></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label">Nueva sucursal</label>
+                      <select name="nueva_sucursal" class="form-select" required>
+                        <% sucursales.forEach(s => { %>
+                          <option value="<%= s.id %>"><%= s.nombre %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Nuevo responsable</label>
+                      <select name="nuevo_responsable" class="form-select" required>
+                        <% responsables.forEach(r => { %>
+                          <option value="<%= r.id %>"><%= r.nombre %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="submit" class="btn btn-warning">Confirmar traspaso</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          <% }) %>
+          
+          <!-- Paginación de Comunicaciones -->
+          <% if (typeof comunicacionesPagination !== 'undefined' && comunicacionesPagination) { %>
+            <% if (comunicacionesPagination && comunicacionesPagination.totalPages > 0) { %>
+              <%- include('../partials/pagination', { pagination: comunicacionesPagination, urls: comunicacionesUrls }) %>
+            <% } %>
+          <% } %>
+        <% } else { %>
+          <p class="text-muted">No hay registros en Comunicaciones.</p>
+        <% } %>
+      </div>
+
+      <!-- Intendencia -->
+      <div class="tab-pane fade" id="intendencia" role="tabpanel" aria-labelledby="intendencia-tab">
+        <a href="/admin/export/3" class="btn btn-outline-success btn-sm mb-2">📥 Exportar a Excel</a>
+        <button class="btn btn-outline-primary btn-sm mb-2 ms-2" onclick="mostrarModalEtiquetas('intendencia')">📝 Imprimir Etiquetas</button>
+        <button class="btn btn-outline-dark btn-sm mb-2 ms-2" onclick="abrirModalActas(3, 'Intendencia')">📄 Ver actas</button>
+        <% if (intendencia && intendencia.length > 0) { %>
+          <table class="table table-sm table-hover" id="tablaIntendencia">
+            <thead><tr><th>#</th><th>Tipo</th><th>Marca</th><th>Modelo</th><th>Serial</th><th>Cantidad</th><th>Acciones</th></tr></thead>
+            <tbody>
+              <% intendencia.forEach(item => { %>
+                <tr>
+                  <td><%= item.numero_inventario %></td>
+                  <td><%= item.tipo %></td>
+                  <td><%= item.marca %></td>
+                  <td><%= item.modelo %></td>
+                  <td><%= item.serial %></td>
+                  <td><%= item.cantidad %></td>
+                  <td>
+                    <a href="/admin/inventario/<%= item.id %>/editar?tabla=Intendencia" class="btn btn-sm btn-primary">✏️ Editar</a>
+                    <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#traspasoModalIntendencia<%= item.id %>">🔄 Traspasar</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <!-- Modales fuera de la tabla -->
+          <% intendencia.forEach(item => { %>
+            <div class="modal" id="traspasoModalIntendencia<%= item.id %>" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+              <div class="modal-dialog">
+                <form action="/admin/inventario/intendencia/<%= item.id %>/traspasar" method="POST" class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Traspasar Ítem <%= item.numero_inventario %></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label">Nueva sucursal</label>
+                      <select name="nueva_sucursal" class="form-select" required>
+                        <% sucursales.forEach(s => { %>
+                          <option value="<%= s.id %>"><%= s.nombre %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Nuevo responsable</label>
+                      <select name="nuevo_responsable" class="form-select" required>
+                        <% responsables.forEach(r => { %>
+                          <option value="<%= r.id %>"><%= r.nombre %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="submit" class="btn btn-warning">Confirmar traspaso</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          <% }) %>
+          
+          <!-- Paginación de Intendencia -->
+          <% if (typeof intendenciaPagination !== 'undefined' && intendenciaPagination) { %>
+            <% if (intendenciaPagination && intendenciaPagination.totalPages > 0) { %>
+              <%- include('../partials/pagination', { pagination: intendenciaPagination, urls: intendenciaUrls }) %>
+            <% } %>
+          <% } %>
+        <% } else { %>
+          <p class="text-muted">No hay registros en Intendencia.</p>
+        <% } %>
+      </div>
+
+      <!-- Sanidad -->
+      <div class="tab-pane fade" id="sanidad" role="tabpanel" aria-labelledby="sanidad-tab">
+        <a href="/admin/export/2" class="btn btn-outline-success btn-sm mb-2">📥 Exportar a Excel</a>
+        <button class="btn btn-outline-primary btn-sm mb-2 ms-2" onclick="mostrarModalEtiquetas('sanidad')">📝 Imprimir Etiquetas</button>
+        <button class="btn btn-outline-dark btn-sm mb-2 ms-2" onclick="abrirModalActas(2, 'Sanidad')">📄 Ver actas</button>
+        <% if (sanidad && sanidad.length > 0) { %>
+          <table class="table table-sm table-hover" id="tablaSanidad">
+            <thead><tr><th>#</th><th>Tipo</th><th>Marca</th><th>Modelo</th><th>Serial</th><th>Cantidad</th><th>Acciones</th></tr></thead>
+            <tbody>
+              <% sanidad.forEach(item => { %>
+                <tr>
+                  <td><%= item.numero_inventario %></td>
+                  <td><%= item.tipo %></td>
+                  <td><%= item.marca %></td>
+                  <td><%= item.modelo %></td>
+                  <td><%= item.serial %></td>
+                  <td><%= item.cantidad %></td>
+                  <td>
+                    <a href="/admin/inventario/<%= item.id %>/editar?tabla=Sanidad" class="btn btn-sm btn-primary">✏️ Editar</a>
+                    <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#traspasoModalSanidad<%= item.id %>">🔄 Traspasar</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <!-- Modales fuera de la tabla -->
+          <% sanidad.forEach(item => { %>
+            <div class="modal" id="traspasoModalSanidad<%= item.id %>" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+              <div class="modal-dialog">
+                <form action="/admin/inventario/sanidad/<%= item.id %>/traspasar" method="POST" class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Traspasar Ítem <%= item.numero_inventario %></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label">Nueva sucursal</label>
+                      <select name="nueva_sucursal" class="form-select" required>
+                        <% sucursales.forEach(s => { %>
+                          <option value="<%= s.id %>"><%= s.nombre %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Nuevo responsable</label>
+                      <select name="nuevo_responsable" class="form-select" required>
+                        <% responsables.forEach(r => { %>
+                          <option value="<%= r.id %>"><%= r.nombre %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="submit" class="btn btn-warning">Confirmar traspaso</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          <% }) %>
+          
+          <!-- Paginación de Sanidad -->
+          <% if (typeof sanidadPagination !== 'undefined' && sanidadPagination) { %>
+            <% if (sanidadPagination && sanidadPagination.totalPages > 0) { %>
+              <%- include('../partials/pagination', { pagination: sanidadPagination, urls: sanidadUrls }) %>
+            <% } %>
+          <% } %>
+        <% } else { %>
+          <p class="text-muted">No hay registros en Sanidad.</p>
+        <% } %>
+      </div>
+    </div>
+<!-- Transportes -->
+<div class="tab-pane fade" id="transportes" role="tabpanel" aria-labelledby="transportes-tab">
+  <a href="/admin/export/1" class="btn btn-outline-success btn-sm mb-2">📥 Exportar a Excel</a>
+  <button class="btn btn-outline-primary btn-sm mb-2 ms-2" onclick="mostrarModalEtiquetas('transportes')">📝 Imprimir Etiquetas</button>
+  <button class="btn btn-outline-dark btn-sm mb-2 ms-2" onclick="abrirModalActas(1, 'Transportes')">📄 Ver actas</button>
+  <% if (transportes && transportes.length > 0) { %>
+    <table class="table table-sm table-hover" id="tablaTransportes">
+      <thead><tr><th>#</th><th>Tipo</th><th>Marca</th><th>Modelo</th><th>Serial</th><th>Cantidad</th><th>Acciones</th></tr></thead>
+      <tbody>
+        <% transportes.forEach(item => { %>
+          <tr>
+            <td><%= item.numero_inventario %></td>
+            <td><%= item.tipo %></td>
+            <td><%= item.marca %></td>
+            <td><%= item.modelo %></td>
+            <td><%= item.serial %></td>
+            <td><%= item.cantidad %></td>
+            <td>
+              <a href="/admin/inventario/<%= item.id %>/editar?tabla=Transportes" class="btn btn-sm btn-primary">✏️ Editar</a>
+              <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#traspasoModalTransportes<%= item.id %>">🔄 Traspasar</button>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <!-- Modales fuera de la tabla -->
+    <% transportes.forEach(item => { %>
+      <div class="modal" id="traspasoModalTransportes<%= item.id %>" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog">
+          <form action="/admin/inventario/transportes/<%= item.id %>/traspasar" method="POST" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Traspasar Ítem <%= item.numero_inventario %></h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="mb-3">
+                <label class="form-label">Nueva sucursal</label>
+                <select name="nueva_sucursal" class="form-select" required>
+                  <% sucursales.forEach(s => { %>
+                    <option value="<%= s.id %>"><%= s.nombre %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Nuevo responsable</label>
+                <select name="nuevo_responsable" class="form-select" required>
+                  <% responsables.forEach(r => { %>
+                    <option value="<%= r.id %>"><%= r.nombre %></option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-warning">Confirmar traspaso</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    <% }) %>
+    
+    <!-- Paginación de Transportes -->
+    <% if (typeof transportesPagination !== 'undefined' && transportesPagination) { %>
+      <% if (transportesPagination && transportesPagination.totalPages > 0) { %>
+        <%- include('../partials/pagination', { pagination: transportesPagination, urls: transportesUrls }) %>
+      <% } %>
+    <% } %>
+  <% } else { %>
+    <p class="text-muted">No hay registros en Transportes.</p>
+  <% } %>
+</div>
+</div>
+
+    <!-- Actas Mensuales Consolidadas -->
+    <div class="tab-pane fade" id="actas-mensuales" role="tabpanel" aria-labelledby="actas-mensuales-tab">
+      <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-dark text-white">
+          <i class="fas fa-file-pdf me-2"></i>Consolidado de actas mensuales por comisión
+        </div>
+        <div class="card-body">
+          <div class="row g-2 mb-3">
+            <div class="col-md-4">
+              <label for="filtroActasComisionConsolidado" class="form-label">Comisión</label>
+              <select id="filtroActasComisionConsolidado" class="form-select">
+                <option value="">Todas</option>
+                <% if (comisiones && comisiones.length > 0) { %>
+                  <% comisiones.forEach(c => { %>
+                    <option value="<%= c.id %>"><%= c.nombre %></option>
+                  <% }) %>
+                <% } %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="filtroActasPeriodoConsolidado" class="form-label">Periodo</label>
+              <select id="filtroActasPeriodoConsolidado" class="form-select">
+                <option value="">Todos</option>
+                <% if (typeof actasPeriodos !== 'undefined' && actasPeriodos && actasPeriodos.length > 0) { %>
+                  <% actasPeriodos.forEach(p => { %>
+                    <option value="<%= p.periodo %>"><%= p.periodo %></option>
+                  <% }) %>
+                <% } %>
+              </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+              <button type="button" class="btn btn-primary me-2" onclick="filtrarActasConsolidadas()">Filtrar</button>
+              <button type="button" class="btn btn-outline-secondary me-2" onclick="limpiarActasConsolidadas()">Limpiar</button>
+              <button type="button" class="btn btn-outline-success" onclick="exportarActasConsolidadas()">Exportar Excel</button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover">
+              <thead class="thead-primary">
+                <tr>
+                  <th>Comisión</th>
+                  <th>Periodo</th>
+                  <th>Cargado por</th>
+                  <th>Fecha carga</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tablaActasConsolidadaBody">
+                <% if (typeof actasRevistaAdmin !== 'undefined' && actasRevistaAdmin && actasRevistaAdmin.length > 0) { %>
+                  <% actasRevistaAdmin.forEach(acta => { %>
+                    <tr data-comision-id="<%= acta.comision_id %>" data-periodo="<%= acta.periodo %>">
+                      <td><%= acta.comision_nombre %></td>
+                      <td><%= acta.periodo %></td>
+                      <td><%= acta.cargado_por || 'N/A' %></td>
+                      <td><%= new Date(acta.created_at).toLocaleString() %></td>
+                      <td>
+                        <a href="/descargas/pdf/acta/<%= acta.id %>" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener noreferrer">
+                          <i class="fas fa-eye me-1"></i>Ver PDF
+                        </a>
+                      </td>
+                    </tr>
+                  <% }) %>
+                <% } else { %>
+                  <tr id="filaSinActasConsolidado">
+                    <td colspan="5" class="text-center text-muted">No hay actas registradas.</td>
+                  </tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <div class="modal fade" id="modalActasComision" tabindex="-1" aria-labelledby="modalActasComisionLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title" id="modalActasComisionLabel">Actas por comisión</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label for="filtroPeriodoActas" class="form-label">Filtrar por mes</label>
+              <input type="month" id="filtroPeriodoActas" class="form-control">
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+              <button type="button" class="btn btn-primary me-2" onclick="filtrarActasComision()">Buscar</button>
+              <button type="button" class="btn btn-outline-secondary" onclick="limpiarFiltroActasComision()">Limpiar</button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover">
+              <thead>
+                <tr>
+                  <th>Periodo</th>
+                  <th>Cargado por</th>
+                  <th>Fecha carga</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="actasComisionTbody">
+                <tr>
+                  <td colspan="4" class="text-center text-muted">Seleccione una comisión para consultar actas.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <!-- Logs de Inventario -->
+    <div class="tab-pane fade" id="logs" role="tabpanel" aria-labelledby="logs-tab">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5><i class="fas fa-history me-2"></i>Logs de Inventario</h5>
+        <a href="/admin/inventario/logs" class="btn btn-outline-primary btn-sm">
+          <i class="fas fa-external-link-alt me-1"></i>Ver página completa
+        </a>
+      </div>
+      
+      <% if (typeof inventarioLogs !== 'undefined' && inventarioLogs && inventarioLogs.length > 0) { %>
+        <div class="table-responsive">
+          <table class="table table-hover table-sm">
+            <thead class="thead-primary">
+              <tr>
+                <th><i class="fas fa-hashtag me-1"></i>ID</th>
+                <th><i class="fas fa-table me-1"></i>Tabla</th>
+                <th><i class="fas fa-barcode me-1"></i>Número Inventario</th>
+                <th><i class="fas fa-cog me-1"></i>Acción</th>
+                <th><i class="fas fa-user me-1"></i>Usuario</th>
+                <th><i class="fas fa-calendar me-1"></i>Fecha</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% inventarioLogs.slice(0, 10).forEach(log => { %>
+                <tr>
+                  <td><span class="badge bg-secondary"><%= log.id %></span></td>
+                  <td><span class="badge bg-info text-dark"><%= log.tabla %></span></td>
+                  <td><code><%= log.numero_inventario %></code></td>
+                  <td>
+                    <% if (log.accion === "INSERT") { %>
+                      <span class="badge bg-success"><i class="fas fa-plus me-1"></i>INSERT</span>
+                    <% } else if (log.accion === "UPDATE") { %>
+                      <span class="badge bg-warning text-dark"><i class="fas fa-edit me-1"></i>UPDATE</span>
+                    <% } else if (log.accion === "DELETE") { %>
+                      <span class="badge bg-danger"><i class="fas fa-trash me-1"></i>DELETE</span>
+                    <% } else { %>
+                      <span class="badge bg-secondary"><%= log.accion %></span>
+                    <% } %>
+                  </td>
+                  <td><%= log.username || 'Sistema' %></td>
+                  <td><small><%= new Date(log.fecha).toLocaleString() %></small></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        
+        <% if (inventarioLogs.length > 10) { %>
+          <div class="text-center mt-3">
+            <small class="text-muted">Mostrando los últimos 10 registros de <%= inventarioLogs.length %> total</small>
+          </div>
+        <% } %>
+      <% } else { %>
+        <div class="alert alert-info text-center">
+          <i class="fas fa-info-circle me-2"></i>
+          No hay logs de inventario disponibles.
+        </div>
+      <% } %>
+    </div>
+
+      
+ <!-- Catálogos -->
+ <div class="tab-pane fade" id="catalogos" role="tabpanel" aria-labelledby="catalogos-tab">
+  <div class="row">
+    <div class="col-md-3 mb-3">
+      <div class="card">
+        <div class="card-body text-center">
+          <h5 class="card-title">Tipos</h5>
+          <p class="card-text">Gestionar tipos de inventario</p>
+          <a href="/catalogos/tipo" class="btn btn-primary">Ver tipos</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 mb-3">
+      <div class="card">
+        <div class="card-body text-center">
+          <h5 class="card-title">Marcas</h5>
+          <p class="card-text">Gestionar marcas de inventario</p>
+          <a href="/catalogos/marca" class="btn btn-primary">Ver marcas</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 mb-3">
+      <div class="card">
+        <div class="card-body text-center">
+          <h5 class="card-title">Modelos</h5>
+          <p class="card-text">Gestionar modelos de inventario</p>
+          <a href="/catalogos/modelo" class="btn btn-primary">Ver modelos</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 mb-3">
+      <div class="card">
+        <div class="card-body text-center">
+          <h5 class="card-title">Responsables</h5>
+          <p class="card-text">Gestionar responsables de inventario</p>
+          <a href="/catalogos/responsable" class="btn btn-primary">Ver responsables</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<!-- Estadísticas -->
+<div class="tab-pane fade" id="metricas" role="tabpanel" aria-labelledby="metricas-tab">
+<div class="container mt-4">
+<h4 class="text-center fw-bold mb-4">📊 Resumen de Inventario</h4>
+<!-- Filtros -->
+<form id="formFiltros" class="d-flex gap-2 mb-4">
+<select id="filtroSucursal" class="form-select form-select-sm">
+  <option value="">Todas las sucursales</option>
+  <% sucursales.forEach(s => { %>
+    <option value="<%= s.id %>"><%= s.nombre %></option>
+  <% }) %>
+</select>
+
+<select id="filtroComision" class="form-select form-select-sm">
+  <option value="">Todas las comisiones</option>
+  <% comisiones.forEach(c => { %>
+    <option value="<%= c.id %>"><%= c.nombre %></option>
+  <% }) %>
+</select>
+
+<select id="filtroTipo" class="form-select form-select-sm">
+  <option value="">Todos los tipos</option>
+  <% tipos.forEach(t => { %>
+    <option value="<%= t.id %>"><%= t.nombre %></option>
+  <% }) %>
+</select>
+
+  <button type="button" class="btn btn-primary btn-sm" onclick="actualizarGraficosLocal()">🔍 Filtrar</button>
+<button type="button" class="btn btn-secondary btn-sm" onclick="limpiarFiltros()">🧹 Limpiar</button>
+<button type="button" class="btn btn-danger btn-sm" onclick="exportarGraficosPDF()">📄 Exportar PDF</button>
+</form>
+</div>
+
+<div class="row" id="metricasGraficosContainer">
+<!-- Gráfico por Tipo -->
+<div class="col-md-4 mb-4">
+  <div class="card shadow-sm">
+    <div class="card-body text-center">
+      <div class="d-flex align-items-center justify-content-center mb-3">
+        <i class="fas fa-tags text-primary me-2" style="font-size: 1.3rem;"></i>
+        <h6 class="mb-0">Ítems por Tipo</h6>
+      </div>
+      <canvas id="chartTipo"></canvas>
+      <div id="leyendaTipo" class="mt-3"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Gráfico por Marca -->
+<div class="col-md-4 mb-4">
+  <div class="card shadow-sm">
+    <div class="card-body text-center">
+      <div class="d-flex align-items-center justify-content-center mb-3">
+        <i class="fas fa-industry text-success me-2" style="font-size: 1.3rem;"></i>
+        <h6 class="mb-0">Ítems por Marca</h6>
+      </div>
+      <canvas id="chartMarca"></canvas>
+      <div id="leyendaMarca" class="mt-3"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Gráfico por Modelo -->
+<div class="col-md-4 mb-4">
+  <div class="card shadow-sm">
+    <div class="card-body text-center">
+      <div class="d-flex align-items-center justify-content-center mb-3">
+        <i class="fas fa-cogs text-info me-2" style="font-size: 1.3rem;"></i>
+        <h6 class="mb-0">Ítems por Modelo</h6>
+      </div>
+      <canvas id="chartModelo"></canvas>
+      <div id="leyendaModelo" class="mt-3"></div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+</div>
+<!-- Botón de cerrar sesión fijo incluido -->
+<%- include('../partials/logout-button') %>
+</div>
+</div>
+     
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+.modal-backdrop.show { opacity: 1 !important; }
+.modal-content { background-color: #fff !important; }
+
+/* Mejorar el espaciado general */
+.tab-content {
+  min-height: auto;
+}
+
+.container {
+  padding-bottom: 1rem;
+}
+</style>
+  <!-- Modal para seleccionar etiquetas a imprimir -->
+  <div class="modal" id="modalEtiquetas" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Seleccionar elementos para imprimir etiquetas</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Seleccione los elementos a imprimir:</label>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="selectAll">
+              <label class="form-check-label" for="selectAll">
+                <strong>Seleccionar todos</strong>
+              </label>
+            </div>
+            <hr>
+            <div id="listaElementos" style="max-height: 400px; overflow-y: auto;">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tamaño de etiqueta:</label>
+            <select class="form-select" id="tamanoEtiqueta" onchange="mostrarVistaPreviaTamaño()">
+              <option value="small">Pequeña (50x35mm)</option>
+              <option value="medium" selected>Mediana (70x55mm)</option>
+              <option value="large">Grande (100x75mm)</option>
+            </select>
+            <small class="form-text text-muted" id="vistaPreviaTamaño">
+              Vista previa: 70x55mm - Tamaño mediano
+            </small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Formato del QR:</label>
+            <select class="form-select" id="formatoQR">
+              <option value="optimizado" selected>Optimizado (fácil escaneo)</option>
+              <option value="completo">Completo (JSON)</option>
+            </select>
+            <small class="form-text text-muted">
+              <strong>Optimizado:</strong> Formato simple, fácil de escanear<br>
+              <strong>Completo:</strong> JSON con toda la información
+            </small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="imprimirEtiquetas()">Imprimir Etiquetas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Scripts de seguridad - archivos externos -->
+<script src="/js/qrcode.min.js"></script>
+<script src="/js/pages/admin-dashboard.js"></script>
+
+<script>
+// Sincronizar navegación móvil y desktop
+document.addEventListener('DOMContentLoaded', function() {
+  // Obtener todos los botones de tabs
+  const desktopTabs = document.querySelectorAll('#adminTabs button[data-bs-toggle="tab"]');
+  const mobileTabs = document.querySelectorAll('#adminTabsMobile button[data-bs-toggle="tab"]');
+  const params = new URLSearchParams(window.location.search);
+  const tabFromQuery = params.get('tab');
+  const inventarioTabFromQuery = params.get('inventario_tab');
+  
+  // Sincronizar desktop -> móvil
+  desktopTabs.forEach(tab => {
+    tab.addEventListener('shown.bs.tab', function(e) {
+      const targetId = e.target.getAttribute('data-bs-target');
+      const mobileTab = document.querySelector(`#adminTabsMobile button[data-bs-target="${targetId}"]`);
+      if (mobileTab) {
+        const mobileTabInstance = new bootstrap.Tab(mobileTab);
+        mobileTabInstance.show();
+      }
+    });
+  });
+  
+  // Sincronizar móvil -> desktop
+  mobileTabs.forEach(tab => {
+    tab.addEventListener('shown.bs.tab', function(e) {
+      const targetId = e.target.getAttribute('data-bs-target');
+      const desktopTab = document.querySelector(`#adminTabs button[data-bs-target="${targetId}"]`);
+      if (desktopTab) {
+        const desktopTabInstance = new bootstrap.Tab(desktopTab);
+        desktopTabInstance.show();
+      }
+    });
+  });
+  
+  // Mejorar experiencia en móvil
+  if (window.innerWidth <= 768) {
+    // Ajustar altura de modales en móvil
+    const modals = document.querySelectorAll('.modal-dialog');
+    modals.forEach(modal => {
+      modal.style.maxHeight = '90vh';
+      modal.style.overflowY = 'auto';
+    });
+  }
+
+  if (tabFromQuery) {
+    const tabBtn = document.querySelector(`#adminTabs button[data-bs-target="#${tabFromQuery}"]`);
+    if (tabBtn && typeof bootstrap !== 'undefined') {
+      const tabInstance = new bootstrap.Tab(tabBtn);
+      tabInstance.show();
+    }
+  }
+
+  if (tabFromQuery === 'inventarios' && inventarioTabFromQuery) {
+    const inventarioTabBtn = document.querySelector(`#inventarioTabs button[data-bs-target="#${inventarioTabFromQuery}"]`);
+    if (inventarioTabBtn && typeof bootstrap !== 'undefined') {
+      const inventarioTabInstance = new bootstrap.Tab(inventarioTabBtn);
+      inventarioTabInstance.show();
+    }
+  }
+
+  const filtrarResponsablesModal = (modalEl) => {
+    if (!modalEl) return;
+    const sucursalSelect = modalEl.querySelector('.js-sucursal-traspaso');
+    const responsableSelect = modalEl.querySelector('.js-responsable-traspaso');
+    if (!sucursalSelect || !responsableSelect) return;
+
+    const sucursalId = sucursalSelect.value;
+    let primerResponsableVisible = '';
+
+    Array.from(responsableSelect.options).forEach((opt) => {
+      if (!opt.value) {
+        opt.hidden = false;
+        opt.disabled = false;
+        return;
+      }
+
+      const coincideSucursal = !sucursalId || opt.dataset.sucursalId === sucursalId;
+      opt.hidden = !coincideSucursal;
+      opt.disabled = !coincideSucursal;
+      if (coincideSucursal && !primerResponsableVisible) {
+        primerResponsableVisible = opt.value;
+      }
+    });
+
+    const actual = responsableSelect.options[responsableSelect.selectedIndex];
+    if (!actual || actual.disabled) {
+      responsableSelect.value = primerResponsableVisible || '';
+    }
+  };
+
+  document.querySelectorAll('[id^="traspasoSolicitudModal"]').forEach((modalEl) => {
+    const sucursalSelect = modalEl.querySelector('.js-sucursal-traspaso');
+    if (sucursalSelect) {
+      sucursalSelect.addEventListener('change', () => filtrarResponsablesModal(modalEl));
+    }
+    modalEl.addEventListener('shown.bs.modal', () => filtrarResponsablesModal(modalEl));
+    filtrarResponsablesModal(modalEl);
+  });
+});
+
+// Redimensionar ventana
+window.addEventListener('resize', function() {
+  if (window.innerWidth <= 768) {
+    // Ajustar modales en móvil
+    const modals = document.querySelectorAll('.modal-dialog');
+    modals.forEach(modal => {
+      modal.style.maxHeight = '90vh';
+      modal.style.overflowY = 'auto';
+    });
+  } else {
+    // Restaurar modales en desktop
+    const modals = document.querySelectorAll('.modal-dialog');
+    modals.forEach(modal => {
+      modal.style.maxHeight = '';
+      modal.style.overflowY = '';
+    });
+  }
+});
+</script>
+
+  <!-- Forzar modales sin transparencia -->
+  <style>
+    .modal-backdrop.show {
+      opacity: 1 !important;
+    }
+    .modal-content {
+      background-color: #fff !important;
+    }
+  </style>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+// Capturar el parámetro ?msg= del query string
+  const urlParams = new URLSearchParams(window.location.search);    
+  const msg = urlParams.get("msg");
+
+  if (msg) {
+    Swal.fire({
+      icon: "success",
+      title: "Traspaso realizado",
+      text: msg,
+      confirmButtonText: "OK"
+    }).then(() => {
+      // limpiar el query string para que no vuelva a salir al refrescar
+      const url = new URL(window.location.href);
+      url.searchParams.delete("msg");
+      window.history.replaceState({}, document.title, url.toString());
+    });
+  }
+
+  const solicitudMsg = urlParams.get("solicitudMsg");
+  if (solicitudMsg) {
+    const esAprobada = solicitudMsg === "aprobada";
+    const esTraspaso = solicitudMsg === "traspasada";
+    Swal.fire({
+      icon: esAprobada || esTraspaso ? "success" : "info",
+      title: esAprobada
+        ? "Solicitud aprobada"
+        : (esTraspaso ? "Traspaso aplicado" : "Solicitud procesada"),
+      text: esAprobada
+        ? "La solicitud quedó aprobada y en espera de evidencia del presidente."
+        : (esTraspaso
+          ? "El ítem fue traspasado y reactivado correctamente."
+          : "La solicitud fue rechazada y se notificó al presidente."),
+      confirmButtonText: "OK"
+    }).then(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("solicitudMsg");
+      url.searchParams.delete("tab");
+      window.history.replaceState({}, document.title, url.toString());
+    });
+  }
+</script>
+ <!-- funcion crear graficos -->
+ <script>
+  /* === Datos (desde backend) === */
+  const inventariosOriginal = <%- JSON.stringify(inventariosTodos || []) %>;
+  const sucursales = <%- JSON.stringify(sucursales || []) %>;
+  const comisiones = <%- JSON.stringify(comisiones || []) %>;
+  
+  // Datos cargados desde el servidor
+  const tipos = <%- JSON.stringify(tipos || []) %>;
+  /* === Colores e iconos === */
+  const colores = [
+    'rgba(54, 162, 235, 0.7)',
+    'rgba(255, 99, 132, 0.7)',
+    'rgba(255, 206, 86, 0.7)',
+    'rgba(75, 192, 192, 0.7)',
+    'rgba(153, 102, 255, 0.7)',
+    'rgba(255, 159, 64, 0.7)'
+  ];
+  
+  const iconosTipo = {
+    COMPUTADOR: "", PORTATIL: "’»", SERVIDOR: "—„ï¸",
+    CELULAR: "“±", IMPRESORA: "–¨ï¸", OTRO: "“¦"
+  };
+  const iconosMarca = { DELL: "’¼", HP: "–¨ï¸", APPLE: "Ž", LENOVO: "”³", ASUS: "Ž®", OTRO: "·ï¸" };
+  const iconosModelo = { LATITUDE: "Œ", MACBOOK: "", THINKPAD: "âŒ¨ï¸", PAVILION: "“˜", OTRO: "› ï¸" };
+  
+  // Mapeo de iconos del directorio /public/icons/
+  const iconosTipoCorregidos = {
+    COMPUTADOR: '/icons/computador.ico',
+    PORTATIL: '/icons/portatil.ico',
+    SERVIDOR: '/icons/servidor.ico',
+    CELULAR: '/icons/celular.ico',
+    IMPRESORA: '/icons/impresora.ico',
+    OTRO: '/icons/otros.ico'
+  };
+  
+  const iconosMarcaCorregidos = { 
+    DELL: '/icons/dell.ico', 
+    HP: '/icons/hp.ico', 
+    APPLE: '/icons/apple.ico', 
+    LENOVO: '/icons/lenovo.ico', 
+    ASUS: '/icons/asus.ico', 
+    OTRO: '/icons/otros.ico' 
+  };
+  
+  const iconosModeloCorregidos = { 
+    LATITUDE: '/icons/dell.ico', 
+    MACBOOK: '/icons/apple.ico', 
+    THINKPAD: '/icons/lenovo.ico', 
+    PAVILION: '/icons/hp.ico',
+    VIVOBOOK: '/icons/asus.ico', 
+    OTRO: '/icons/otros.ico' 
+  };
+  
+  // Cache para almacenar las imágenes cargadas
+  const iconosCargados = new Map();
+  
+  /* === helpers === */
+  window._charts = window._charts || {};
+  
+  // Función para cargar una imagen de icono
+  function cargarIcono(src) {
+    return new Promise((resolve, reject) => {
+      if (iconosCargados.has(src)) {
+        resolve(iconosCargados.get(src));
+        return;
+      }
+      
+      const img = new Image();
+      img.onload = () => {
+        iconosCargados.set(src, img);
+        resolve(img);
+      };
+      img.onerror = () => {
+        // Si falla la carga, usar emoji como respaldo
+        resolve(null);
+      };
+      img.src = src;
+    });
+  }
+  
+  // Función para cargar todos los iconos necesarios
+  async function cargarTodosLosIconos(iconosMap) {
+    const rutas = Object.values(iconosMap);
+    const iconosUnicos = [...new Set(rutas)];
+    
+    const promesas = iconosUnicos.map(ruta => cargarIcono(ruta));
+    await Promise.all(promesas);
+  }
+  
+  // Función para crear etiquetas con iconos
+  function crearEtiquetaConIcono(iconos, texto) {
+    const icono = iconos[texto] || '/icons/otros.ico';
+    return icono;
+  }
+  
+  function uniqFrom(array, prop) {
+    return Array.from(new Set(array.map(i => (i[prop] === undefined || i[prop] === null) ? "" : String(i[prop]).trim()).filter(Boolean)));
+  }
+  
+  function normalize(v) {
+    return (v === undefined || v === null) ? "" : String(v).trim().toUpperCase();
+  }
+  
+  /* show/hide "no data" message next to canvas */
+  function ensureNoDataElem(canvas) {
+    const parent = canvas.parentElement;
+    let nd = parent.querySelector('.no-data');
+    if (!nd) {
+      nd = document.createElement('div');
+      nd.className = 'no-data';
+      parent.appendChild(nd);
+    }
+    return nd;
+  }
+  function showNoData(canvasId, msg="No hay datos para los filtros seleccionados") {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    canvas.style.display = "none";
+    const nd = ensureNoDataElem(canvas);
+    nd.textContent = msg;
+    nd.style.display = "block";
+  }
+  function hideNoData(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    canvas.style.display = "";
+    const nd = canvas.parentElement.querySelector('.no-data');
+    if (nd) nd.style.display = "none";
+  }
+  
+  /* agrupar array por propiedad */
+  function agruparYcontar(array, prop) {
+    return array.reduce((acc, item) => {
+      const key = (item[prop] === undefined || item[prop] === null) ? "OTRO" : String(item[prop]).trim();
+      acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    }, {});
+  }
+  
+  // Función para crear leyenda personalizada con iconos
+  function crearLeyendaPersonalizada(idLeyenda, labels, values, mapaDeIconos, coloresChart) {
+    const leyendaDiv = document.getElementById(idLeyenda);
+    if (!leyendaDiv) return;
+    
+    leyendaDiv.innerHTML = '';
+    
+    labels.forEach((label, index) => {
+      const valor = values[index];
+      const color = coloresChart[index % coloresChart.length];
+      const iconSrc = mapaDeIconos ? (mapaDeIconos[label] || mapaDeIconos[normalize(label)]) : null;
+      
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'legend-item';
+      
+      let iconHtml = '';
+      if (iconSrc) {
+        iconHtml = `<img src="${iconSrc}" alt="${label}" class="legend-icon">`;
+      }
+      
+      itemDiv.innerHTML = `
+        ${iconHtml}
+        <div class="legend-color" style="background-color: ${color}"></div>
+        <span><strong>${label}:</strong> ${valor}</span>
+      `;
+      
+      leyendaDiv.appendChild(itemDiv);
+    });
+  }
+
+  /* crear / re-crear grafico seguro */
+  function crearGrafico(idCanvas, tipo, datosObj, mapaDeIconos = null, titulo = "") {
+    const canvas = document.getElementById(idCanvas);
+    if (!canvas) {
+      return;
+    }
+    
+    if (typeof Chart === 'undefined') {
+      return;
+    }
+  
+    // destruir si existe
+    if (window._charts[idCanvas]) {
+      try { window._charts[idCanvas].destroy(); } catch (e){ /* ignore */ }
+      delete window._charts[idCanvas];
+    }
+  
+    const labels = Object.keys(datosObj || {});
+    const values = Object.values(datosObj || {});
+  
+    // si no hay datos -> mostrar mensaje y salir
+    if (!labels.length) {
+      showNoData(idCanvas);
+      return;
+    } else {
+      hideNoData(idCanvas);
+    }
+  
+    const backgroundColor = labels.map((_, i) => colores[i % colores.length]);
+    const borderColor = backgroundColor.map(c => c.replace('0.7', '1'));
+    const displayLabels = labels; // Solo mostrar el texto, los iconos van en la leyenda personalizada
+  
+    const ctx = canvas.getContext('2d');
+    const cfg = {
+      type: tipo,
+      data: {
+        labels: displayLabels,
+        datasets: [{
+          label: titulo || undefined,
+          data: values,
+          backgroundColor,
+          borderColor,
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { 
+            display: false // Ocultar leyenda de Chart.js, usaremos la personalizada
+          },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                const val = ctx.raw ?? ctx.parsed;
+                return `${labels[ctx.dataIndex] || ''}: ${val}`;
+              }
+            }
+          }
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } }
+        }
+      }
+    };
+  
+    try {
+      window._charts[idCanvas] = new Chart(ctx, cfg);
+      
+      // Crear leyenda personalizada con iconos
+      if (mapaDeIconos && labels.length > 0) {
+        const idLeyenda = idCanvas.replace('chart', 'leyenda');
+        crearLeyendaPersonalizada(idLeyenda, labels, values, mapaDeIconos, backgroundColor);
+      }
+    } catch (error) {
+      // Error silencioso para seguridad
+    }
+  }
+  
+  /* === Inicializar selects con valores reales de inventarios === */
+  function poblarFiltros() {
+    // borra contenidos previos (si existen)
+    const sSuc = document.getElementById("filtroSucursal");
+    const sCom = document.getElementById("filtroComision");
+    const sTipo = document.getElementById("filtroTipo");
+    if (!sSuc || !sCom || !sTipo) return;
+  
+    // limpia opciones excepto la primera (que asumimos es "Todas...")
+    sSuc.querySelectorAll('option:not([data-default])').forEach(o => o.remove());
+    sCom.querySelectorAll('option:not([data-default])').forEach(o => o.remove());
+    sTipo.querySelectorAll('option:not([data-default])').forEach(o => o.remove());
+  
+    // Usar los datos que vienen del backend en lugar de extraer de inventariosOriginal
+    if (typeof sucursales !== 'undefined' && sucursales.length > 0) {
+      sucursales.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.nombre;
+        opt.textContent = s.nombre;
+        sSuc.appendChild(opt);
+      });
+    }
+    
+    if (typeof comisiones !== 'undefined' && comisiones.length > 0) {
+      comisiones.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.nombre;
+        opt.textContent = c.nombre;
+        sCom.appendChild(opt);
+      });
+    }
+    
+    if (typeof tipos !== 'undefined' && tipos.length > 0) {
+      tipos.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t.nombre;
+        opt.textContent = t.nombre;
+        sTipo.appendChild(opt);
+      });
+    }
+  }
+  
+  /* === Filtrar y actualizar gráficos === */
+  function filtrarDatosLocal() {
+    const sucursal = document.getElementById("filtroSucursal").value || "";
+    const comision = document.getElementById("filtroComision").value || "";
+    const tipo = document.getElementById("filtroTipo").value || "";
+    
+    const filtrados = inventariosOriginal.filter(item => {
+      const itemSucursal = item.sucursal || "";
+      const itemComision = item.comision || "";
+      const itemTipo = item.tipo || "";
+      
+      const matchSucursal = !sucursal || itemSucursal === sucursal;
+      const matchComision = !comision || itemComision === comision;
+      const matchTipo = !tipo || itemTipo === tipo;
+      
+      return matchSucursal && matchComision && matchTipo;
+    });
+    
+    return filtrados;
+  }
+  
+  function actualizarGraficosLocal() {
+    const filtrados = filtrarDatosLocal();
+    if (!filtrados.length) {
+      // limpiar charts (muestra "no data")
+      crearGrafico("chartTipo", "doughnut", {}, iconosTipoCorregidos, "Ítems por Tipo");
+      crearGrafico("chartMarca", "bar", {}, iconosMarcaCorregidos, "Ítems por Marca");
+      crearGrafico("chartModelo", "bar", {}, iconosModelo, "Ãtems por Modelo");
+      return;
+    }
+  
+    const porTipo = agruparYcontar(filtrados, "tipo");
+    const porMarca = agruparYcontar(filtrados, "marca");
+    const porModelo = agruparYcontar(filtrados, "modelo");
+  
+    crearGrafico("chartTipo", "doughnut", porTipo, iconosTipoCorregidos, "Ítems por Tipo");
+    crearGrafico("chartMarca", "bar", porMarca, iconosMarcaCorregidos, "Ítems por Marca");
+    crearGrafico("chartModelo", "bar", porModelo, iconosModeloCorregidos, "Ítems por Modelo");
+  }
+  
+  function limpiarFiltros() {
+    document.getElementById("filtroSucursal").value = "";
+    document.getElementById("filtroComision").value = "";
+    document.getElementById("filtroTipo").value = "";
+    actualizarGraficosLocal();
+  }
+
+  function obtenerTextoFiltro(id, fallback = "TODOS") {
+    const select = document.getElementById(id);
+    if (!select) return fallback;
+    const selected = select.options[select.selectedIndex];
+    const texto = selected ? String(selected.textContent || "").trim() : "";
+    return texto || fallback;
+  }
+
+  function cargarImagenComoDataURL(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("No se pudo crear contexto para imagen"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/png"));
+      };
+      img.onerror = () => reject(new Error(`No se pudo cargar imagen: ${src}`));
+      img.src = src;
+    });
+  }
+
+  async function generarQRDataURL(contenido) {
+    if (typeof generarQRComoDataURL === "function") {
+      return generarQRComoDataURL(contenido, 150);
+    }
+
+    return new Promise((resolve, reject) => {
+      if (typeof QRCode === "undefined") {
+        reject(new Error("QRCode no disponible"));
+        return;
+      }
+      try {
+        const tempDiv = document.createElement("div");
+        tempDiv.style.position = "fixed";
+        tempDiv.style.left = "-9999px";
+        document.body.appendChild(tempDiv);
+        new QRCode(tempDiv, {
+          text: contenido,
+          width: 150,
+          height: 150,
+          margin: 2,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+
+        setTimeout(() => {
+          const img = tempDiv.querySelector("img");
+          const canvas = tempDiv.querySelector("canvas");
+          const dataUrl = img?.src || canvas?.toDataURL("image/png");
+          tempDiv.remove();
+          if (!dataUrl) {
+            reject(new Error("No se pudo generar QR"));
+            return;
+          }
+          resolve(dataUrl);
+        }, 350);
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function dibujarEncabezadoInstitucional(pdf, pageWidth, filtrosTexto, logoDataUrl) {
+    const margin = 10;
+    const logoW = 20;
+    const logoH = 24;
+    const logoX = margin;
+    const logoY = 8;
+
+    if (logoDataUrl) {
+      pdf.addImage(logoDataUrl, "PNG", logoX, logoY, logoW, logoH);
+    }
+
+    const textX = logoX + logoW + 6;
+    let textY = 12;
+    const lineasEntidad = [
+      "MINISTERIO DE DEFENSA NACIONAL",
+      "COMANDO GENERAL DE LAS FUERZAS MILITARES",
+      "EJERCITO NACIONAL",
+      "COMANDO ESPECIAL ESTRATEGICO DEL EJERCITO"
+    ];
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(9.2);
+    pdf.setTextColor(0, 0, 0);
+    lineasEntidad.forEach((linea) => {
+      pdf.text(linea, textX, textY);
+      textY += 4.2;
+    });
+
+    pdf.setFontSize(11.5);
+    const tituloPrincipal = "REPORTE DEL MATERIAL UK DEL COEEJ";
+    pdf.text(tituloPrincipal, pageWidth / 2, 34, { align: "center" });
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(8.8);
+    const tituloDinamico = filtrosTexto;
+    const tituloDinamicoLineas = pdf.splitTextToSize(tituloDinamico, pageWidth - margin * 2);
+    pdf.text(tituloDinamicoLineas, margin, 38.5);
+
+    pdf.setDrawColor(55, 55, 55);
+    pdf.setLineWidth(0.35);
+    const altoDinamico = tituloDinamicoLineas.length * 4.2;
+    pdf.line(margin, 41 + altoDinamico, pageWidth - margin, 41 + altoDinamico);
+  }
+
+  function dibujarBloqueTrazabilidad(pdf, pageHeight, qrDataUrl, trazabilidadTexto) {
+    const qrX = 10;
+    const qrY = pageHeight - 42;
+    const qrSize = 24;
+
+    pdf.setDrawColor(210, 210, 210);
+    pdf.setFillColor(255, 255, 255);
+    pdf.roundedRect(qrX - 1, qrY - 1, qrSize + 2, qrSize + 2, 1, 1, "FD");
+    pdf.addImage(qrDataUrl, "PNG", qrX, qrY, qrSize, qrSize);
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(6.4);
+    pdf.setTextColor(45, 45, 45);
+    const lineasMetadata = String(trazabilidadTexto || "")
+      .split("\n")
+      .map((linea) => linea.trim())
+      .filter(Boolean)
+      .slice(0, 6);
+
+    // Metadata vertical encima del QR (una columna por linea).
+    const startX = qrX + 1;
+    const topY = qrY - 2;
+    lineasMetadata.forEach((linea, idx) => {
+      const x = startX + idx * 4.1;
+      pdf.text(linea, x, topY, { angle: 90 });
+    });
+  }
+
+  async function exportarGraficosPDF() {
+    const botonExportar = document.querySelector('button[onclick="exportarGraficosPDF()"]');
+    const textoOriginal = botonExportar ? botonExportar.innerHTML : "📄 Exportar PDF";
+
+    try {
+      if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+        alert("No fue posible cargar el generador de PDF. Recargue la pagina e intente de nuevo.");
+        return;
+      }
+
+      const contenedor = document.getElementById("metricasGraficosContainer");
+      if (!contenedor) {
+        alert("No se encontro el contenedor de graficos.");
+        return;
+      }
+
+      if (botonExportar) {
+        botonExportar.disabled = true;
+        botonExportar.innerHTML = "⏳ Generando PDF...";
+      }
+
+      const sucursalTxt = obtenerTextoFiltro("filtroSucursal");
+      const comisionTxt = obtenerTextoFiltro("filtroComision");
+      const tipoTxt = obtenerTextoFiltro("filtroTipo");
+      const filtrosTexto = `SUCURSAL: ${sucursalTxt} | COMISION: ${comisionTxt} | TIPO: ${tipoTxt}`;
+      const usuarioActual = "<%= user?.username || 'N/A' %>";
+      const fechaIso = new Date().toISOString();
+      const fechaVisible = new Date().toLocaleString();
+
+      const trazabilidadTexto = [
+        "SAP - TRAZABILIDAD DE REPORTE",
+        `Archivo: metricas-inventario.pdf`,
+        `Generado por: ${usuarioActual}`,
+        `Fecha de generacion: ${fechaVisible}`,
+        `Sucursal: ${sucursalTxt}`,
+        `Comision: ${comisionTxt}`,
+        `Tipo: ${tipoTxt}`
+      ].join("\n");
+
+      const qrDataUrl = await generarQRDataURL(trazabilidadTexto);
+
+      let logoDataUrl = null;
+      try {
+        logoDataUrl = await cargarImagenComoDataURL("/img/escudo-ejercito.png");
+      } catch (errEscudo) {
+        try {
+          logoDataUrl = await cargarImagenComoDataURL("/img/logo2.png");
+        } catch (errLogo) {
+          logoDataUrl = null;
+        }
+      }
+
+      const canvas = await window.html2canvas(contenedor, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true
+      });
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF("p", "mm", "a4");
+      const imgData = canvas.toDataURL("image/png", 1.0);
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      const contentStartY = 52;
+      const footerReserved = 45;
+      const usableWidth = pageWidth - margin * 2;
+      const renderedHeight = (canvas.height * usableWidth) / canvas.width;
+      const pageContentHeight = pageHeight - contentStartY - footerReserved;
+      const watermarkLine1 = `GENERADO POR: ${usuarioActual}`;
+      const watermarkLine2 = fechaIso;
+
+      let remainingHeight = renderedHeight;
+      let offsetY = 0;
+      let isFirstPage = true;
+
+      while (remainingHeight > 0) {
+        if (!isFirstPage) pdf.addPage();
+
+        dibujarEncabezadoInstitucional(pdf, pageWidth, filtrosTexto, logoDataUrl);
+
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(20);
+        pdf.setTextColor(156, 0, 6);
+        pdf.text(watermarkLine1, pageWidth / 2, pageHeight / 2 - 3, { align: "center", angle: 32 });
+        pdf.setFontSize(13);
+        pdf.text(watermarkLine2, pageWidth / 2, pageHeight / 2 + 9, { align: "center", angle: 32 });
+
+        pdf.addImage(imgData, "PNG", margin, contentStartY - offsetY, usableWidth, renderedHeight);
+        dibujarBloqueTrazabilidad(pdf, pageHeight, qrDataUrl, trazabilidadTexto);
+
+        remainingHeight -= pageContentHeight;
+        offsetY += pageContentHeight;
+        isFirstPage = false;
+      }
+
+      const fechaArchivo = new Date().toISOString().slice(0, 10);
+      pdf.save(`metricas-inventario-${fechaArchivo}.pdf`);
+    } catch (error) {
+      alert("No fue posible exportar los graficos a PDF.");
+    } finally {
+      if (botonExportar) {
+        botonExportar.disabled = false;
+        botonExportar.innerHTML = textoOriginal;
+      }
+    }
+  }
+  
+  // Función para confirmar envío de formularios
+  function confirmarEnvio(event, formulario) {
+    if (!formulario) {
+      return true;
+    }
+    
+    const botonSubmit = formulario.querySelector('button[type="submit"]');
+    if (!botonSubmit) {
+      return true;
+    }
+    
+    // Prevenir múltiples clicks
+    if (botonSubmit.disabled) {
+      return false;
+    }
+    
+    // Si es un formulario de aprobar/rechazar ítem, usar AJAX
+    const action = formulario.action;
+    
+    if (action && (action.includes('/aprobar') || action.includes('/rechazar'))) {
+      // Cancelar el submit normal
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+
+      // Detectar el modal actual del formulario para cerrarlo al finalizar
+      const modalElement = formulario.closest('.modal');
+      
+      // Validar campos requeridos antes de enviar
+      const camposRequeridos = formulario.querySelectorAll('[required]');
+      let camposInvalidos = [];
+      
+      camposRequeridos.forEach(campo => {
+        const valor = campo.value ? campo.value.trim() : '';
+        if (!valor) {
+          camposInvalidos.push(campo);
+          campo.classList.add('is-invalid');
+          
+          // Remover clase de error después de que el usuario escriba
+          campo.addEventListener('input', function() {
+            this.classList.remove('is-invalid');
+          }, { once: true });
+        } else {
+          campo.classList.remove('is-invalid');
+        }
+      });
+      
+      // Si hay campos inválidos, no continuar
+      if (camposInvalidos.length > 0) {
+        camposInvalidos[0].focus();
+        alert('Por favor complete todos los campos requeridos');
+        return false;
+      }
+      
+      // Deshabilitar el botón
+      botonSubmit.disabled = true;
+      const textoOriginal = botonSubmit.innerHTML;
+      botonSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Procesando...';
+      
+      // Preparar datos del formulario como JSON
+      const datosFormulario = {};
+      const camposFormulario = formulario.querySelectorAll('input, select, textarea');
+      camposFormulario.forEach(campo => {
+        if (campo.name && (campo.type !== 'checkbox' || campo.checked)) {
+          datosFormulario[campo.name] = campo.value;
+        }
+      });
+      
+      // Enviar mediante AJAX como JSON
+      fetch(action, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(datosFormulario),
+        redirect: 'follow'
+      })
+      .then(async response => {
+        // Si la respuesta es OK o es un redirect (status 200-399), considerarlo éxito
+        if (response.ok || (response.status >= 200 && response.status < 400)) {
+          
+          // Cerrar el modal solo si la respuesta es exitosa
+          if (modalElement && typeof bootstrap !== 'undefined') {
+            const modalInstance = bootstrap.Modal.getInstance(modalElement);
+            if (modalInstance) {
+              modalInstance.hide();
+            } else {
+              // Si no hay instancia, intentar cerrar manualmente
+              const modalBootstrap = new bootstrap.Modal(modalElement);
+              modalBootstrap.hide();
+            }
+          }
+          
+          // Recargar la página después de un breve delay para que el modal se cierre
+          setTimeout(() => {
+            window.location.reload();
+          }, 200);
+        } else {
+          // Si hay error, intentar leer el mensaje de error
+          let errorMessage = 'Error en la solicitud';
+          try {
+            const text = await response.text();
+            if (text) {
+              errorMessage = text.length > 200 ? text.substring(0, 200) + '...' : text;
+            }
+          } catch (e) {
+            // Si no se puede leer el texto, usar el mensaje por defecto
+            errorMessage = `Error ${response.status}: ${response.statusText}`;
+          }
+          throw new Error(errorMessage);
+        }
+      })
+      .catch((error) => {
+        // Mostrar mensaje de error más descriptivo
+        let mensajeError = 'Error al procesar la solicitud';
+        if (error && error.message) {
+          mensajeError = error.message;
+        } else if (typeof error === 'string') {
+          mensajeError = error;
+        }
+        
+        // Mostrar alerta con el error
+        alert(mensajeError);
+        
+        // Reactivar botón
+        botonSubmit.disabled = false;
+        botonSubmit.innerHTML = textoOriginal;
+        
+        // NO cerrar el modal si hay error para que el usuario pueda corregir
+      });
+      
+      return false; // Prevenir el submit normal
+    }
+    
+    // Para otros formularios, permitir el submit normal
+    prevenirMultiplesClicks(botonSubmit);
+    return true;
+  }
+
+  // Función para prevenir múltiples clicks en botones de acción
+  function prevenirMultiplesClicks(boton) {
+    if (boton.disabled) {
+      return false; // Prevenir el envío si ya está deshabilitado
+    }
+    
+    // Deshabilitar el botón inmediatamente
+    boton.disabled = true;
+    boton.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Procesando...';
+    
+    // Re-habilitar después de 5 segundos como medida de seguridad
+    setTimeout(() => {
+      boton.disabled = false;
+      // Restaurar texto original basado en la clase del botón
+      if (boton.classList.contains('btn-success')) {
+        if (boton.innerHTML.includes('Aprobar Ítem')) {
+          boton.innerHTML = '<i class="fas fa-check me-1"></i>Aprobar Ítem';
+        } else {
+          boton.innerHTML = '✔️ Aprobar';
+        }
+      } else if (boton.classList.contains('btn-danger')) {
+        if (boton.innerHTML.includes('Rechazar Ítem')) {
+          boton.innerHTML = '<i class="fas fa-ban me-1"></i>Rechazar Ítem';
+        } else {
+          boton.innerHTML = '❌ Rechazar';
+        }
+      }
+    }, 5000);
+    
+    return true; // Permitir el envío del formulario
+  }
+
+  /* === Conectar: inicializar y eventos === */
+  document.addEventListener("DOMContentLoaded", () => {
+  // marca primera opción como default para limpieza previa (si ya existía)
+    const sSuc = document.getElementById("filtroSucursal");
+    const sCom = document.getElementById("filtroComision");
+    const sTipo = document.getElementById("filtroTipo");
+    if (sSuc) sSuc.querySelector('option')?.setAttribute('data-default','1');
+    if (sCom) sCom.querySelector('option')?.setAttribute('data-default','1');
+    if (sTipo) sTipo.querySelector('option')?.setAttribute('data-default','1');
+  
+    poblarFiltros();
+    actualizarGraficosLocal();
+  
+    // solo actualiza cuando el usuario cliquea "Filtrar"
+    const btn = document.getElementById("btnFiltrar") || document.querySelector('[onclick="aplicarFiltros()"]');
+    if (btn) btn.addEventListener("click", actualizarGraficosLocal);
+  });
+  </script>
+
+<!-- Modales para ítems nuevos -->
+<% if (typeof itemsNuevos !== 'undefined' && itemsNuevos.length > 0) { %>
+  <% itemsNuevos.forEach(item => { %>
+    <% if (item.estado === 'pendiente') { %>
+      <!-- Modal Aprobar Ítem -->
+      <div class="modal fade" id="aprobarItemModal<%= item.id %>" tabindex="-1" aria-labelledby="aprobarItemModalLabel<%= item.id %>" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+              <h5 class="modal-title" id="aprobarItemModalLabel<%= item.id %>">
+                <i class="fas fa-check-circle me-2"></i>Aprobar Ítem
+              </h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/admin/items-nuevos/<%= item.id %>/aprobar" method="POST" onsubmit="return confirmarEnvio(event, this)">
+              <div class="modal-body">
+                <div class="alert alert-success">
+                  <i class="fas fa-info-circle me-2"></i>
+                  <strong>¿Está seguro de aprobar este ítem?</strong>
+                </div>
+                
+                <div class="mb-3">
+                  <label class="form-label"><strong>Detalles del ítem:</strong></label>
+                  <ul class="list-unstyled">
+                    <li><strong>ID:</strong> <%= item.id %></li>
+                    <li><strong>Usuario:</strong> <%= item.usuario %></li>
+                    <li><strong>Número Inventario:</strong> <%= item.numero_inventario %></li>
+                    <li><strong>Tipo:</strong> <%= item.tipo_nombre %></li>
+                    <li><strong>Marca:</strong> <%= item.marca_nombre %></li>
+                    <li><strong>Modelo:</strong> <%= item.modelo_nombre %></li>
+                    <li><strong>Cantidad:</strong> <%= item.cantidad %></li>
+                  </ul>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                  <i class="fas fa-times me-1"></i>Cancelar
+                </button>
+                <button type="submit" class="btn btn-success">
+                  <i class="fas fa-check me-1"></i>Aprobar Ítem
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Rechazar Ítem -->
+      <div class="modal fade" id="rechazarItemModal<%= item.id %>" tabindex="-1" aria-labelledby="rechazarItemModalLabel<%= item.id %>" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+              <h5 class="modal-title" id="rechazarItemModalLabel<%= item.id %>">
+                <i class="fas fa-times-circle me-2"></i>Rechazar Ítem
+              </h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/admin/items-nuevos/<%= item.id %>/rechazar" method="POST" onsubmit="return confirmarEnvio(event, this)">
+              <div class="modal-body">
+                <div class="alert alert-warning">
+                  <i class="fas fa-exclamation-triangle me-2"></i>
+                  <strong>¿Está seguro de rechazar este ítem?</strong>
+                </div>
+                
+                <div class="mb-3">
+                  <label class="form-label"><strong>Detalles del ítem:</strong></label>
+                  <ul class="list-unstyled">
+                    <li><strong>ID:</strong> <%= item.id %></li>
+                    <li><strong>Usuario:</strong> <%= item.usuario %></li>
+                    <li><strong>Número Inventario:</strong> <%= item.numero_inventario %></li>
+                    <li><strong>Tipo:</strong> <%= item.tipo_nombre %></li>
+                    <li><strong>Marca:</strong> <%= item.marca_nombre %></li>
+                    <li><strong>Modelo:</strong> <%= item.modelo_nombre %></li>
+                    <li><strong>Cantidad:</strong> <%= item.cantidad %></li>
+                  </ul>
+                </div>
+
+                <div class="mb-3">
+                  <label for="observaciones<%= item.id %>" class="form-label">
+                    <i class="fas fa-comment-alt me-1"></i>Motivo del rechazo <span class="text-danger">*</span>
+                  </label>
+                  <textarea 
+                    class="form-control" 
+                    id="observaciones<%= item.id %>" 
+                    name="observaciones" 
+                    rows="4" 
+                    placeholder="Explique detalladamente el motivo por el cual se rechaza este ítem..."
+                    required
+                  ></textarea>
+                  <div class="form-text">Este motivo será visible para el usuario que solicitó el ítem.</div>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                  <i class="fas fa-times me-1"></i>Cancelar
+                </button>
+                <button type="submit" class="btn btn-danger">
+                  <i class="fas fa-ban me-1"></i>Rechazar Ítem
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    <% } %>
+  <% }) %>
+<% } %>
+  
+</body>
+</html>
+

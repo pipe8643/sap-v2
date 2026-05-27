@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard - <%= user.rol %></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/table-headers-unified.css" rel="stylesheet">
+  <style>
+    /* Estilos para cabeceras de tablas */
+    .thead-primary {
+      background: #a5d0f5 !important;
+      color: #ffffff !important;
+      font-weight: 600;
+    }
+    
+    .thead-primary th {
+      border-color: rgba(255, 255, 255, 0.3) !important;
+      padding: 1rem 0.75rem !important;
+      vertical-align: middle !important;
+      color: #ffffff !important;
+      background-color: #a5d0f5 !important;
+    }
+    
+    .thead-primary th i,
+    .thead-primary th svg {
+      color: #ffffff !important;
+      margin-right: 0.5rem;
+      font-size: 1rem;
+    }
+    
+    .thead-primary:hover {
+      background: #8bc4e0 !important;
+    }
+    
+    .thead-primary:hover th {
+      background-color: #8bc4e0 !important;
+    }
+    
+    .form-select:disabled {
+      background-color: #f8f9fa;
+      opacity: 0.6;
+    }
+    
+    .form-select.loading {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%236c757d'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath d='m5.25 3.75 1.5 1.5 1.5-1.5'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 16px 12px;
+    }
+    
+    .dropdown-hierarchy {
+      position: relative;
+    }
+    
+    .dropdown-hierarchy::after {
+      content: "↓";
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: #6c757d;
+    }
+    
+    /* Estilos para observaciones */
+    .observaciones-cell {
+      max-width: 200px;
+      word-wrap: break-word;
+      font-size: 0.9rem;
+    }
+    
+    .observaciones-cell:hover {
+      background-color: #f8f9fa;
+    }
+  </style>
+</head>
+<!-- Bootstrap JS (bundle con Popper). Insertar justo antes de </body> -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Scripts de seguridad - archivos externos -->
+<script src="/js/pages/dashboard.js"></script>
+<script src="/js/auto-update-manager.js"></script>
+
+<body class="bg-light" data-user-id="<%= user.id %>">
+  <div class="position-fixed top-0 end-0 p-3" style="z-index: 1080">
+    <div id="actaToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="actaToastMessage">
+          Operación completada.
+        </div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container my-4">
+    <!-- Bienvenida -->
+    <div class="text-center mb-4">
+      <h1 class="fw-bold">Bienvenido, <%= user.username %></h1>
+      <p class="text-muted">
+        <strong>Rol:</strong> <%= user.rol %> |
+        <strong>Comisión:</strong> <%= user.comision %> |
+        <strong>Sucursal:</strong> <%= user.sucursal %>
+      </p>
+    </div>
+
+    <!-- Métricas -->
+    <div class="row text-center mb-4">
+      <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <h5>Total Inventario</h5>
+            <h2 class="fw-bold text-primary" data-metric="total"><%= typeof totalInventario !== 'undefined' ? totalInventario : inventario.length %></h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <h5>Pendientes</h5>
+            <h2 class="fw-bold text-warning" data-metric="pendientes">
+              <%= typeof totalPendientes !== 'undefined' ? totalPendientes : solicitudes.filter(s => s.estado === 'pendiente').length %>
+            </h2>
+            <small class="text-muted">Incluye eliminación + nuevos</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <h5>Aprobadas</h5>
+            <h2 class="fw-bold text-success" data-metric="aprobadas">
+              <%= typeof totalAprobadas !== 'undefined' ? totalAprobadas : solicitudes.filter(s => s.estado === 'aprobado').length %>
+            </h2>
+            <small class="text-muted">Incluye eliminación + nuevos</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+          <div class="card-body">
+            <h5>Rechazadas</h5>
+            <h2 class="fw-bold text-danger" data-metric="rechazadas">
+              <%= typeof totalRechazadas !== 'undefined' ? totalRechazadas : solicitudes.filter(s => s.estado === 'rechazado').length %>
+            </h2>
+            <small class="text-muted">Incluye eliminación + nuevos</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container mt-4">
+
+  <!-- Nav Tabs -->
+  <ul class="nav nav-tabs mb-4" id="dashboardTabs" role="tablist">
+    <li class="nav-item">
+      <button class="nav-link active" id="inventario-tab" data-bs-toggle="tab" data-bs-target="#inventario" type="button" role="tab">
+        Inventario Actual
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="agregar-tab" data-bs-toggle="tab" data-bs-target="#agregar" type="button" role="tab">
+        Agregar Ítem
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="historico-tab" data-bs-toggle="tab" data-bs-target="#historico" type="button" role="tab">
+        Histórico de Solicitudes
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="eliminar-tab" data-bs-toggle="tab" data-bs-target="#eliminar" type="button" role="tab">
+        Realizar Requerimiento
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="evidencia-tab" data-bs-toggle="tab" data-bs-target="#evidencia" type="button" role="tab">
+        Subir Evidencia
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="actas-revista-tab" data-bs-toggle="tab" data-bs-target="#actas-revista" type="button" role="tab">
+        Actas de Revista
+      </button>
+    </li>
+  </ul>
+
+  <!-- Tab Content -->
+  <div class="tab-content" id="dashboardTabsContent">
+
+    <!-- Inventario Actual -->
+    <div class="tab-pane fade show active" id="inventario" role="tabpanel">
+      <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white">Inventario Actual</div>
+        <div class="card-body">
+          <table class="table table-striped table-hover">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Número Inventario</th>
+                <th>Tipo</th>
+                <th>Marca</th>
+                <th>Modelo</th>
+                <th>Serial</th>
+                <th>Cantidad</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% inventario.forEach(item => { %>
+                <tr>
+                  <td><%= item.id %></td>
+                  <td><%= item.numero_inventario %></td>
+                  <td><%= item.tipo %></td>
+                  <td><%= item.marca %></td>
+                  <td><%= item.modelo %></td>
+                  <td><%= item.serial %></td>
+                  <td><%= item.cantidad %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          
+          <!-- Paginación de inventario -->
+          <% if (typeof inventarioPagination !== 'undefined' && inventarioPagination.totalPages > 1) { %>
+            <%- include('partials/pagination', { pagination: inventarioPagination, urls: inventarioUrls }) %>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agregar Ítem -->
+
+    <div class="tab-pane fade" id="agregar" role="tabpanel">
+     <div class="card mb-4 shadow-sm">
+      <div class="card-header bg-success text-white">Agregar nuevo ítem</div>
+      <div class="card-body">
+        <form id="formAgregarItem" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Número de Inventario</label>
+            <input type="text" name="numero_inventario" class="form-control" value="<%= nuevoNumeroInventario %>" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">
+              <i class="fas fa-cube text-primary"></i> Tipo
+              <small class="text-muted">(Paso 1)</small>
+            </label>
+            <select name="tipo" class="form-select" required>
+              <option value="">Seleccione un tipo...</option>
+              <% tipos.forEach(t => { %>
+                <option value="<%= t.id %>"><%= t.nombre %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">
+              <i class="fas fa-industry text-info"></i> Marca
+              <small class="text-muted">(Paso 2)</small>
+            </label>
+            <select name="marca" class="form-select" required>
+              <option value="">Primero seleccione un tipo...</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">
+              <i class="fas fa-tag text-warning"></i> Modelo
+              <small class="text-muted">(Paso 3)</small>
+            </label>
+            <select name="modelo" class="form-select" required>
+              <option value="">Primero seleccione una marca...</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">
+              <i class="fas fa-user text-success"></i> Responsable
+              <small class="text-muted">(Filtrado por sucursal)</small>
+            </label>
+            <select name="responsable" class="form-select" required>
+              <option value="">Seleccione un responsable...</option>
+              <% responsables.forEach(r => { %>
+                <option value="<%= r.id %>"><%= r.nombre %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Serial</label>
+            <input type="text" name="serial" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Cantidad</label>
+            <input type="number" name="cantidad" class="form-control" required>
+          </div>
+          <div class="col-12">
+            <div id="estadoSolicitud" class="alert alert-info d-none" role="alert">
+              <i class="fas fa-info-circle me-2"></i>
+              <span id="mensajeEstado"></span>
+            </div>
+            <div id="notificacionAprobacion" class="alert alert-success d-none" role="alert">
+              <i class="fas fa-bell me-2"></i>
+              <strong>¡Solicitud Aprobada!</strong> 
+              <span id="mensajeAprobacion"></span>
+              <button type="button" class="btn btn-sm btn-outline-success ms-2" onclick="verificarSolicitudesAprobadas()">
+                <i class="fas fa-refresh me-1"></i>Verificar
+              </button>
+            </div>
+          </div>
+          <div class="col-12 text-end">
+            <button type="button" id="btnSolicitarAprobacion" class="btn btn-warning me-2">
+              <i class="fas fa-paper-plane me-1"></i>Solicitar Aprobación
+            </button>
+            <button type="button" id="btnGuardarItem" class="btn btn-success" disabled>
+              <i class="fas fa-save me-1"></i>Guardar Ítem
+            </button>
+          </div>
+        </form>
+      </div>
+  </div>
+</div>
+
+<!-- Modal de Error para Operación Inválida -->
+<div class="modal fade" id="modalError" tabindex="-1" aria-labelledby="modalErrorLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="modalErrorLabel">
+          <i class="fas fa-exclamation-triangle me-2"></i>
+          <span id="modalErrorTitulo">Error</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <i class="fas fa-info-circle me-2"></i>
+          <span id="modalErrorMensaje">Ha ocurrido un error.</span>
+        </div>
+        <div class="mt-3">
+          <p class="text-muted">
+            <i class="fas fa-lightbulb me-1"></i>
+            <strong>Información importante:</strong> Los datos del formulario se han preservado. 
+            Puede continuar editando o cancelar la operación.
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="fas fa-times me-1"></i>Entendido
+        </button>
+        <button type="button" class="btn btn-warning" onclick="limpiarFormulario()">
+          <i class="fas fa-eraser me-1"></i>Limpiar Formulario
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Notificación de Rechazo -->
+<div class="modal fade" id="modalRechazo" tabindex="-1" aria-labelledby="modalRechazoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="modalRechazoLabel">
+          <i class="fas fa-times-circle me-2"></i>
+          Solicitud Rechazada
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger">
+          <i class="fas fa-exclamation-triangle me-2"></i>
+          <strong>Su solicitud de ítem ha sido rechazada por el administrador.</strong>
+        </div>
+        
+        <div class="row">
+          <div class="col-md-6">
+            <h6 class="text-primary">
+              <i class="fas fa-info-circle me-1"></i>Detalles del Ítem
+            </h6>
+            <div class="card">
+              <div class="card-body">
+                <div class="row">
+                  <div class="col-6"><strong>Número Inventario:</strong></div>
+                  <div class="col-6" id="rechazoNumeroInventario">-</div>
+                  <div class="col-6"><strong>Tipo:</strong></div>
+                  <div class="col-6" id="rechazoTipo">-</div>
+                  <div class="col-6"><strong>Marca:</strong></div>
+                  <div class="col-6" id="rechazoMarca">-</div>
+                  <div class="col-6"><strong>Modelo:</strong></div>
+                  <div class="col-6" id="rechazoModelo">-</div>
+                  <div class="col-6"><strong>Serial:</strong></div>
+                  <div class="col-6" id="rechazoSerial">-</div>
+                  <div class="col-6"><strong>Cantidad:</strong></div>
+                  <div class="col-6" id="rechazoCantidad">-</div>
+                  <div class="col-6"><strong>Responsable:</strong></div>
+                  <div class="col-6" id="rechazoResponsable">-</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="col-md-6">
+            <h6 class="text-danger">
+              <i class="fas fa-comment-alt me-1"></i>Observaciones del Administrador
+            </h6>
+            <div class="card">
+              <div class="card-body">
+                <p id="rechazoObservaciones" class="mb-0">-</p>
+              </div>
+            </div>
+            
+            <div class="mt-3">
+              <small class="text-muted">
+                <i class="fas fa-clock me-1"></i>
+                <strong>Fecha de rechazo:</strong> <span id="rechazoFecha">-</span>
+              </small>
+            </div>
+          </div>
+        </div>
+        
+        <div class="mt-3">
+          <div class="alert alert-info">
+            <i class="fas fa-lightbulb me-2"></i>
+            <strong>¿Qué puede hacer ahora?</strong>
+            <ul class="mb-0 mt-2">
+              <li>Revise las observaciones del administrador</li>
+              <li>Corrija la información según las indicaciones</li>
+              <li>Puede crear una nueva solicitud con los datos corregidos</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="cerrarYLimpiarFormulario()">
+          <i class="fas fa-times me-1"></i>Cerrar e Iniciar de Nuevo
+        </button>
+        <button type="button" class="btn btn-primary" onclick="crearNuevaSolicitudConDatos()">
+          <i class="fas fa-edit me-1"></i>Editar y Crear Nueva Solicitud
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+    <!-- Histórico de Solicitudes -->
+    <div class="tab-pane fade" id="historico" role="tabpanel">
+      <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-secondary text-white">Histórico de Solicitudes</div>
+        <div class="card-body">
+          <table class="table table-striped table-hover">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Número Inventario</th>
+                <th>Tipo de Requerimiento</th>
+                <th>Estado</th>
+                <th>Fecha Creación</th>
+                <th>Procesado en</th>
+                <th>Observaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% solicitudes.forEach(s => { %>
+                <tr>
+                  <td><%= s.id %></td>
+                  <td><%= s.numero_inventario || "Eliminado" %></td>
+                  <td>
+                    <% if (s.tipo_requerimiento === "traspaso") { %>
+                      <span class="badge bg-primary">Traspaso</span>
+                    <% } else { %>
+                      <span class="badge bg-secondary">Eliminación</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (s.estado === "pendiente") { %>
+                      <span class="badge bg-warning text-dark">Pendiente</span>
+                    <% } else if (s.estado === "rechazada") { %>
+                      <span class="badge bg-danger">Rechazada</span>
+                    <% } else if (s.estado === "aprobada_en_espera_de_evidencia") { %>
+                      <span class="badge bg-info text-dark">Esperando Evidencia</span>
+                    <% } else if (s.estado === "finalizada") { %>
+                      <span class="badge bg-success">Finalizada</span>
+                    <% } else { %>
+                      <span class="badge bg-secondary">Desconocido</span>
+                    <% } %>
+                  </td>
+                  <td><%= s.created_at.toLocaleString() %></td>
+                  <td><%= s.procesado_at ? s.procesado_at.toLocaleString() : "-" %></td>
+                  <td class="observaciones-cell">
+                    <% if (s.observaciones && s.observaciones.trim() !== '') { %>
+                      <div class="text-muted small" title="<%= s.observaciones %>">
+                        <i class="fas fa-comment me-1"></i>
+                        <%= s.observaciones.length > 50 ? s.observaciones.substring(0, 50) + '...' : s.observaciones %>
+                      </div>
+                    <% } else { %>
+                      <span class="text-muted">
+                        <i class="fas fa-minus me-1"></i>Sin observaciones
+                      </span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          
+          <!-- Paginación de solicitudes -->
+          <% if (typeof solicitudesPagination !== 'undefined' && solicitudesPagination.totalPages > 1) { %>
+            <%- include('partials/pagination', { pagination: solicitudesPagination, urls: solicitudesUrls }) %>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Solicitar Edicion  Eliminación -->
+    <div class="tab-pane fade" id="eliminar" role="tabpanel">
+      <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-warning text-dark">
+          <i class="fas fa-file-export me-2"></i>Realizar Requerimiento
+        </div>
+        <div class="card-body">
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>Instrucciones:</strong> Seleccione el ítem que desea eliminar o traspasar y adjunte el documento PDF correspondiente.
+          </div>
+          <form action="/solicitudes/eliminar" method="POST" enctype="multipart/form-data" class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Seleccione el Ítem</label>
+              <select name="item_id" class="form-select" required>
+                <option value="">Seleccione...</option>
+                <% if (inventario.length === 0) { %>
+                  <option value="" disabled>No hay ítems disponibles</option>
+                <% } else { %>
+                  <% inventario.forEach(item => { %>
+                    <option value="<%= item.id %>"><%= item.numero_inventario %> - <%= item.tipo %></option>
+                  <% }) %>
+                <% } %>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Tipo de requerimiento</label>
+              <select name="tipo_requerimiento" class="form-select" required>
+                <option value="" selected disabled>Seleccione...</option>
+                <option value="eliminacion">Eliminación</option>
+                <option value="traspaso">Traspaso</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Adjuntar PDF</label>
+              <input type="file" name="pdf_solicitud" class="form-control" accept="application/pdf" required>
+            </div>
+            <div class="col-12 text-end">
+              <button type="submit" class="btn btn-warning">Enviar Solicitud</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subir Evidencia -->
+    <div class="tab-pane fade" id="evidencia" role="tabpanel">
+      <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-info text-dark">
+          <i class="fas fa-upload me-2"></i>Subir Acta de Destrucción o Traspaso
+        </div>
+        <div class="card-body">
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>Instrucciones:</strong> A continuación se muestran las solicitudes aprobadas que requieren evidencia. 
+            Adjunte el acta de destrucción o traspaso correspondiente.
+          </div>
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Número Inventario</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% 
+                const solicitudesPendientes = solicitudes.filter(s => s.estado === "aprobada_en_espera_de_evidencia");
+                if (solicitudesPendientes.length === 0) { 
+              %>
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-4">
+                    <i class="fas fa-check-circle fa-2x mb-2 d-block"></i>
+                    <strong>No hay solicitudes pendientes de evidencia</strong><br>
+                    <small>Todas las solicitudes han sido procesadas o no hay solicitudes aprobadas esperando evidencia.</small>
+                  </td>
+                </tr>
+              <% } else { %>
+                <% solicitudesPendientes.forEach(s => { %>
+                  <tr>
+                    <td><%= s.id %></td>
+                    <td><%= s.numero_inventario || "Eliminado" %></td>
+                    <td><span class="badge bg-info text-dark">Esperando Evidencia</span></td>
+                    <td>
+                      <form action="/solicitudes/<%= s.id %>/evidencia" method="POST" enctype="multipart/form-data" class="d-flex align-items-center">
+                        <input type="file" name="pdf_destruccion" accept="application/pdf" class="form-control form-control-sm me-2" required>
+                        <button type="submit" class="btn btn-sm btn-primary">
+                          <i class="fas fa-upload me-1"></i>Subir
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actas de Revista -->
+    <div class="tab-pane fade" id="actas-revista" role="tabpanel">
+      <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-dark text-white">
+          <i class="fas fa-file-pdf me-2"></i>Cargue mensual de actas de revista (PDF)
+        </div>
+        <div class="card-body">
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>Instrucciones:</strong> Cargue un único PDF por mes. Si ya existe acta para el periodo, se actualizará.
+          </div>
+
+          <form action="/solicitudes/actas-revista" method="POST" enctype="multipart/form-data" class="row g-3 mb-4">
+            <div class="col-md-3">
+              <label for="mesActa" class="form-label">Mes</label>
+              <select id="mesActa" name="mes" class="form-select" required>
+                <option value="">Seleccione...</option>
+                <option value="1">Enero</option>
+                <option value="2">Febrero</option>
+                <option value="3">Marzo</option>
+                <option value="4">Abril</option>
+                <option value="5">Mayo</option>
+                <option value="6">Junio</option>
+                <option value="7">Julio</option>
+                <option value="8">Agosto</option>
+                <option value="9">Septiembre</option>
+                <option value="10">Octubre</option>
+                <option value="11">Noviembre</option>
+                <option value="12">Diciembre</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="anioActa" class="form-label">Año</label>
+              <input id="anioActa" type="number" name="anio" class="form-control" min="2000" max="2100" value="<%= new Date().getFullYear() %>" required>
+            </div>
+            <div class="col-md-4">
+              <label for="pdfActa" class="form-label">Acta en PDF</label>
+              <input id="pdfActa" type="file" name="pdf_acta" class="form-control" accept="application/pdf" required>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+              <button type="submit" class="btn btn-dark w-100">
+                <i class="fas fa-upload me-1"></i>Cargar
+              </button>
+            </div>
+          </form>
+
+          <h6 class="fw-bold mb-3">Actas cargadas</h6>
+          <div class="table-responsive">
+            <table class="table table-striped table-hover">
+              <thead>
+                <tr>
+                  <th>Periodo</th>
+                  <th>Fecha de carga</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (actasRevista && actasRevista.length > 0) { %>
+                  <% actasRevista.forEach(acta => { %>
+                    <tr>
+                      <td><%= acta.periodo %></td>
+                      <td><%= new Date(acta.created_at).toLocaleString() %></td>
+                      <td>
+                        <a href="/descargas/pdf/acta/<%= acta.id %>" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener noreferrer">
+                          <i class="fas fa-eye me-1"></i>Ver PDF
+                        </a>
+                      </td>
+                    </tr>
+                  <% }) %>
+                <% } else { %>
+                  <tr>
+                    <td colspan="3" class="text-center text-muted">No hay actas cargadas.</td>
+                  </tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+<!-- Botón de cerrar sesión fijo incluido -->
+<%- include('partials/logout-button') %>
+
+  </div>
+</div>
+
+  <!-- Scripts paginación -->
+  <script>
+    function aplicarPaginacion(tablaId, paginacionId, rowsPorPagina = 10) {
+      const tabla = document.getElementById(tablaId);
+      if (!tabla) return;
+      const filas = tabla.querySelectorAll('tbody tr');
+      const totalFilas = filas.length;
+      const totalPaginas = Math.ceil(totalFilas / rowsPorPagina);
+      const paginacion = document.getElementById(paginacionId);
+
+      function mostrarPagina(pagina) {
+        const inicio = (pagina - 1) * rowsPorPagina;
+        const fin = inicio + rowsPorPagina;
+
+        filas.forEach((fila, index) => {
+          fila.style.display = (index >= inicio && index < fin) ? '' : 'none';
+        });
+
+        paginacion.innerHTML = '';
+        for (let i = 1; i <= totalPaginas; i++) {
+          const li = document.createElement('li');
+          li.className = 'page-item ' + (i === pagina ? 'active' : '');
+          li.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+          li.addEventListener('click', (e) => {
+            e.preventDefault();
+            mostrarPagina(i);
+          });
+          paginacion.appendChild(li);
+        }
+      }
+      if (totalFilas > 0) mostrarPagina(1);
+    }
+
+    aplicarPaginacion('tablaInventario', 'paginacionInventario');
+    aplicarPaginacion('tablaSolicitudes', 'paginacionSolicitudes');
+  </script>
+
+  <!-- Script para dropdowns dinámicos -->
+  <script>
+    // Datos de las asociaciones (pasados desde el servidor)
+    const tiposData = <%- JSON.stringify(tipos) %>;
+    const marcasData = <%- JSON.stringify(marcas) %>;
+    const modelosData = <%- JSON.stringify(modelos) %>;
+    const responsablesData = <%- JSON.stringify(responsables) %>;
+    
+    // Datos cargados desde el servidor
+    
+    
+    // Función para actualizar marcas según el tipo seleccionado
+    function actualizarMarcas() {
+      const scope = document.getElementById('agregar') || document;
+      const tipoSelect = scope.querySelector('select[name="tipo"]');
+      const marcaSelect = scope.querySelector('select[name="marca"]');
+      const modeloSelect = scope.querySelector('select[name="modelo"]');
+      if (!tipoSelect || !marcaSelect || !modeloSelect) return;
+      
+      const tipoId = tipoSelect.value;
+      marcaSelect.classList.add('loading');
+      // Limpiar listas pero mantenerlas activas
+      marcaSelect.innerHTML = '<option value="">Seleccione una marca...</option>';
+      modeloSelect.innerHTML = '<option value="">Seleccione un modelo...</option>';
+
+      // Filtrar marcas por tipo (si no hay tipo, no mostrar ninguna marca asociada)
+      const marcasFiltradas = tipoId
+        ? marcasData.filter(marca => {
+            // Soportar múltiples esquemas: tipos_ids (csv), tipo_id, asociacion_id
+            if (marca && typeof marca.tipos_ids === 'string' && marca.tipos_ids.length > 0) {
+              const tiposArray = marca.tipos_ids.split(',').map(id => parseInt(id.trim(), 10));
+              return tiposArray.includes(parseInt(tipoId, 10));
+            }
+            if (marca && (marca.tipo_id !== undefined && marca.tipo_id !== null)) {
+              return String(marca.tipo_id) === String(tipoId);
+            }
+            if (marca && (marca.asociacion_id !== undefined && marca.asociacion_id !== null)) {
+              return String(marca.asociacion_id) === String(tipoId);
+            }
+            return false;
+          })
+        : [];
+
+        marcasFiltradas.forEach(marca => {
+          const option = document.createElement('option');
+          option.value = marca.id;
+          option.textContent = marca.nombre;
+          marcaSelect.appendChild(option);
+        });
+        
+        marcaSelect.classList.remove('loading');
+        if (marcasFiltradas.length === 0) {
+          const option = document.createElement('option');
+          option.value = '';
+        option.textContent = tipoId ? 'No hay marcas disponibles para este tipo' : 'Seleccione un tipo primero';
+          option.disabled = true;
+          marcaSelect.appendChild(option);
+        }
+    }
+    
+    // Función para actualizar modelos según la marca seleccionada
+    function actualizarModelos() {
+      const scope = document.getElementById('agregar') || document;
+      const marcaSelect = scope.querySelector('select[name="marca"]');
+      const modeloSelect = scope.querySelector('select[name="modelo"]');
+      if (!marcaSelect || !modeloSelect) return;
+      
+      const marcaId = marcaSelect.value;
+      modeloSelect.classList.add('loading');
+      modeloSelect.innerHTML = '<option value="">Seleccione un modelo...</option>';
+
+      const modelosFiltrados = marcaId
+        ? modelosData.filter(modelo => {
+            if (modelo && (modelo.marca_id !== undefined && modelo.marca_id !== null)) {
+              return String(modelo.marca_id) === String(marcaId);
+            }
+            if (modelo && (modelo.asociacion_id !== undefined && modelo.asociacion_id !== null)) {
+              return String(modelo.asociacion_id) === String(marcaId);
+            }
+            return false;
+          })
+        : [];
+
+        modelosFiltrados.forEach(modelo => {
+          const option = document.createElement('option');
+          option.value = modelo.id;
+          option.textContent = modelo.nombre;
+          modeloSelect.appendChild(option);
+        });
+        
+        modeloSelect.classList.remove('loading');
+        if (modelosFiltrados.length === 0) {
+          const option = document.createElement('option');
+          option.value = '';
+        option.textContent = marcaId ? 'No hay modelos disponibles para esta marca' : 'Seleccione una marca primero';
+          option.disabled = true;
+          modeloSelect.appendChild(option);
+        }
+    }
+    
+    // Event listeners
+    document.addEventListener('DOMContentLoaded', function() {
+      const scope = document.getElementById('agregar') || document;
+      const tipoSelect = scope.querySelector('select[name="tipo"]');
+      const marcaSelect = scope.querySelector('select[name="marca"]');
+      
+      if (tipoSelect) {
+        tipoSelect.addEventListener('change', function() {
+          actualizarMarcas();
+        });
+      }
+      
+      if (marcaSelect) {
+        marcaSelect.addEventListener('change', function() {
+          actualizarModelos();
+        });
+      }
+      
+      // Inicializar con los datos actuales
+      // Asegurar estado inicial correcto
+      const marcaSelectInit = scope.querySelector('select[name="marca"]');
+      const modeloSelectInit = scope.querySelector('select[name="modelo"]');
+      if (marcaSelectInit) marcaSelectInit.innerHTML = '<option value="">Seleccione una marca...</option>';
+      if (modeloSelectInit) modeloSelectInit.innerHTML = '<option value="">Seleccione un modelo...</option>';
+      // Si el tipo ya viene seleccionado (p. ej., al volver de una validación), inicializar cascada
+      const tipoSelectInit = scope.querySelector('select[name="tipo"]');
+      if (tipoSelectInit && tipoSelectInit.value) {
+        // Cargar marcas para el tipo actual
+        actualizarMarcas();
+        // Después de poblar marcas, si ya hay una marca seleccionada, cargar modelos
+        setTimeout(() => {
+          const marcaSelectVal = scope.querySelector('select[name="marca"]');
+          if (marcaSelectVal && marcaSelectVal.value) {
+            actualizarModelos();
+          }
+        }, 150);
+      }
+      // En caso contrario, se ejecutará cuando el usuario seleccione un tipo
+      
+      // Manejar botones de solicitud de aprobación
+      const btnSolicitarAprobacion = document.getElementById('btnSolicitarAprobacion');
+      const btnGuardarItem = document.getElementById('btnGuardarItem');
+      const estadoSolicitud = document.getElementById('estadoSolicitud');
+      const mensajeEstado = document.getElementById('mensajeEstado');
+      
+      // Variable para controlar el estado de las notificaciones y evitar bucles
+      let notificacionAprobacionMostrada = false;
+      let ultimoEstadoSolicitud = null;
+      
+      // Función para verificar solicitudes aprobadas
+      function verificarSolicitudesAprobadas() {
+        if (verificacionAprobadasEnProgreso) {
+          return Promise.resolve();
+        }
+        verificacionAprobadasEnProgreso = true;
+        
+        return fetch('/solicitudes/api/solicitudes-aprobadas')
+          .then(response => response.json())
+          .then(data => {
+            if (data.success && data.solicitudesAprobadas.length > 0) {
+              // Si hay solicitudes aprobadas, limpiar cualquier solicitud rechazada del historial
+              // para evitar que se muestre el modal de rechazo
+              data.solicitudesAprobadas.forEach(solicitud => {
+                const idSolicitud = solicitud.id || (solicitud.numero_inventario + '_' + (solicitud.procesado_at || ''));
+                if (solicitudesRechazadasMostradas.has(idSolicitud)) {
+                  solicitudesRechazadasMostradas.delete(idSolicitud);
+                  guardarSolicitudesRechazadasMostradas();
+                }
+              });
+              
+              const btnGuardarItem = document.getElementById('btnGuardarItem');
+                if (btnGuardarItem) {
+                  btnGuardarItem.disabled = false;
+                  btnGuardarItem.innerHTML = '<i class="fas fa-save me-1"></i>Guardar Ítem';
+                }
+                
+                const notificacionAprobacion = document.getElementById('notificacionAprobacion');
+                const mensajeAprobacion = document.getElementById('mensajeAprobacion');
+              if (notificacionAprobacion && mensajeAprobacion && !notificacionAprobacionMostrada) {
+                mensajeAprobacion.textContent = 'Tienes ' + data.solicitudesAprobadas.length + ' solicitud(es) aprobada(s) lista(s) para guardar.';
+                  notificacionAprobacion.classList.remove('d-none');
+                notificacionAprobacionMostrada = true;
+                  setTimeout(() => {
+                  if (notificacionAprobacion) {
+                    notificacionAprobacion.classList.add('d-none');
+                  notificacionAprobacionMostrada = false;
+                  }
+                  }, 10000);
+                }
+                
+              // Si hay solicitudes aprobadas, cerrar el modal de rechazo si está abierto
+              const modalRechazo = document.getElementById('modalRechazo');
+              if (modalRechazo) {
+                const modalInstance = bootstrap.Modal.getInstance(modalRechazo);
+                if (modalInstance && modalInstance._isShown) {
+                  modalInstance.hide();
+                  modalRechazoEnProceso = false;
+                  modalRechazoMostrado = false;
+                }
+                }
+              } else {
+              const btnGuardarItem = document.getElementById('btnGuardarItem');
+              if (btnGuardarItem) {
+                btnGuardarItem.disabled = true;
+                btnGuardarItem.innerHTML = '<i class="fas fa-save me-1"></i>Guardar Ítem';
+              }
+            }
+          })
+          .catch(() => {
+            return Promise.resolve();
+          })
+          .finally(() => {
+            verificacionAprobadasEnProgreso = false;
+          });
+      }
+      
+      // Exportar función global
+      window.verificarSolicitudesAprobadas = verificarSolicitudesAprobadas;
+      
+      // Variable para rastrear solicitudes rechazadas ya mostradas
+      let solicitudesRechazadasMostradas = new Set();
+      let ultimaVerificacionRechazos = new Date();
+      let verificacionRechazosEnProgreso = false;
+      let modalRechazoMostrado = false; // Control para evitar mostrar el modal repetidamente
+      let modalRechazoEnProceso = false; // Control adicional para evitar múltiples modales
+      let ultimaVerificacionRechazosExitosos = new Date(0); // Timestamp de la última verificación que encontró algo
+      
+      // Cargar solicitudes rechazadas mostradas desde localStorage
+      function cargarSolicitudesRechazadasMostradas() {
+        const stored = localStorage.getItem('solicitudesRechazadasMostradas');
+        if (stored) {
+          try {
+          const array = JSON.parse(stored);
+            // Asegurar que todos los valores sean strings para evitar errores con .includes()
+            solicitudesRechazadasMostradas = new Set(array.map(id => String(id)));
+          } catch (e) {
+            console.error('⚠️  Error cargando historial de rechazos:', e);
+            solicitudesRechazadasMostradas = new Set();
+          }
+        }
+      }
+      
+      // Guardar solicitudes rechazadas mostradas en localStorage
+      function guardarSolicitudesRechazadasMostradas() {
+        const array = Array.from(solicitudesRechazadasMostradas);
+        localStorage.setItem('solicitudesRechazadasMostradas', JSON.stringify(array));
+      }
+      
+      // Función para limpiar solicitudes rechazadas antiguas del historial
+      function limpiarSolicitudesRechazadasAntiguas() {
+        const ahora = new Date();
+        const solicitudesAntiguas = [];
+        
+        solicitudesRechazadasMostradas.forEach(id => {
+          // Convertir a string si no lo es
+          const idStr = String(id);
+          
+          // Si el ID contiene fecha, verificar si es antigua
+          if (idStr.includes('_')) {
+            const partes = idStr.split('_');
+            if (partes.length >= 2) {
+              const fechaStr = partes[partes.length - 1];
+              try {
+                const fecha = new Date(fechaStr);
+                if (isNaN(fecha.getTime())) {
+                  // Fecha inválida, mantener el ID
+                  return;
+                }
+                const diferenciaHoras = (ahora - fecha) / (1000 * 60 * 60);
+                // Limpiar solo si es más antigua de 48 horas (aumentado de 24 para evitar loops)
+                if (diferenciaHoras > 48) {
+                  solicitudesAntiguas.push(id);
+                }
+              } catch (e) {
+                // Si no se puede parsear la fecha, mantener el ID
+                // Error silencioso para seguridad
+              }
+            }
+          } else {
+            // Si el ID es solo un número (sin fecha), mantenerlo por 48 horas desde ahora
+            // Para IDs simples, los mantenemos por más tiempo para evitar loops
+            // Se limpiarán cuando la solicitud sea procesada o muy antigua
+            // No limpiar IDs numéricos simples automáticamente
+          }
+        });
+        
+        // Eliminar solicitudes antiguas
+        solicitudesAntiguas.forEach(id => {
+          solicitudesRechazadasMostradas.delete(id);
+        });
+        
+        if (solicitudesAntiguas.length > 0) {
+          guardarSolicitudesRechazadasMostradas();
+        }
+      }
+      
+      // Cargar al inicializar
+      cargarSolicitudesRechazadasMostradas();
+      limpiarSolicitudesRechazadasAntiguas();
+      
+      // Función para verificar solicitudes rechazadas
+      function verificarSolicitudesRechazadas() {
+        // Evitar múltiples verificaciones simultáneas
+        if (verificacionRechazosEnProgreso || modalRechazoEnProceso) {
+          return;
+        }
+        
+        // Control de tiempo mínimo entre verificaciones (10 segundos)
+        const ahora = new Date();
+        const tiempoDesdeUltimaVerificacion = ahora - ultimaVerificacionRechazos;
+        if (tiempoDesdeUltimaVerificacion < 10000) {
+          return;
+        }
+        
+        // ACTUALIZAR EL TIMESTAMP INMEDIATAMENTE para evitar llamadas simultáneas
+        ultimaVerificacionRechazos = ahora;
+        verificacionRechazosEnProgreso = true;
+        
+        fetch('/solicitudes/api/solicitudes-rechazadas')
+          .then(response => response.json())
+          .then(data => {
+            if (data.success && data.solicitudesRechazadas.length > 0) {
+              
+              // Filtrar solicitudes rechazadas recientes (últimas 24 horas)
+              const solicitudesRechazadasRecientes = data.solicitudesRechazadas.filter(solicitud => {
+                // Verificar que el estado sea realmente "rechazada"
+                if (solicitud.estado !== 'rechazada' && solicitud.estado !== 'rechazado') {
+                  return false;
+                }
+                
+                // Si no hay procesado_at, usar created_at como fallback
+                const fechaProcesado = solicitud.procesado_at ? new Date(solicitud.procesado_at) : new Date(solicitud.created_at);
+                if (isNaN(fechaProcesado.getTime())) {
+                  return false;
+                }
+                
+                const ahora = new Date();
+                const diferenciaHoras = (ahora - fechaProcesado) / (1000 * 60 * 60);
+                const esReciente = diferenciaHoras < 24;
+                
+                return esReciente;
+              });
+              
+              if (solicitudesRechazadasRecientes.length > 0) {
+                const solicitudRechazada = solicitudesRechazadasRecientes[0];
+                
+                // Usar el ID de la solicitud en lugar del número de inventario para permitir múltiples solicitudes
+                // Convertir a string para asegurar consistencia con el historial
+                const idSolicitud = String(solicitudRechazada.id || (solicitudRechazada.numero_inventario + '_' + (solicitudRechazada.procesado_at || solicitudRechazada.created_at)));
+                
+                // PRIMERO: Verificar si ya se mostró esta solicitud (verificación síncrona, más rápida)
+                if (solicitudesRechazadasMostradas.has(idSolicitud)) {
+                  return;
+                }
+                
+                // Verificar que no haya una solicitud aprobada o pendiente con el mismo número de inventario
+                // Hacer una verificación rápida de solicitudes aprobadas y pendientes
+                const numeroInventarioRechazado = solicitudRechazada.numero_inventario;
+                
+                // SEGUNDO: Verificar si hay un marcador de inventario
+                // PERO solo si la solicitud rechazada es ANTIGUA (más de 24 horas)
+                // Si es RECIENTE, debe mostrarse aunque haya marcador
+                const tieneMarcadorInventario = solicitudesRechazadasMostradas.has('INV_' + numeroInventarioRechazado);
+                const fechaProcesado = solicitudRechazada.procesado_at ? new Date(solicitudRechazada.procesado_at) : new Date(solicitudRechazada.created_at);
+                const ahora = new Date();
+                const diferenciaHoras = (ahora - fechaProcesado) / (1000 * 60 * 60);
+                const esReciente = diferenciaHoras < 24;
+                
+                // Solo usar el marcador para prevenir mostrar rechazos ANTIGUOS
+                // Si la solicitud rechazada es RECIENTE, debe mostrarse aunque haya marcador
+                if (tieneMarcadorInventario && !esReciente) {
+                  // Marcar como mostrada para evitar mostrar el modal
+                  const idConTimestamp = String(solicitudRechazada.id) + '_' + (solicitudRechazada.procesado_at || solicitudRechazada.created_at || Date.now());
+                  solicitudesRechazadasMostradas.add(idConTimestamp);
+                  solicitudesRechazadasMostradas.add(idSolicitud);
+                  guardarSolicitudesRechazadasMostradas();
+                  return;
+                }
+                
+                // TERCERO: Verificar en la base de datos si hay solicitudes nuevas
+                // Esta verificación es importante porque el historial puede limpiarse
+                Promise.all([
+                  fetch('/solicitudes/api/solicitudes-aprobadas').then(r => {
+                    if (!r.ok) {
+                      return { success: false, solicitudesAprobadas: [] };
+                    }
+                    return r.json();
+                  }).catch(() => {
+                    return { success: false, solicitudesAprobadas: [] };
+                  }),
+                  fetch('/solicitudes/api/solicitudes-pendientes').then(r => {
+                    if (!r.ok) {
+                      return { success: false, solicitudesPendientes: [] };
+                    }
+                    return r.json();
+                  }).catch(() => {
+                    return { success: false, solicitudesPendientes: [] };
+                  })
+                ])
+                  .then(([aprobadasData, pendientesData]) => {
+                    // Verificar si hay una solicitud aprobada o pendiente con el mismo número de inventario
+                    let tieneSolicitudNueva = false;
+                    
+                    if (aprobadasData.success && aprobadasData.solicitudesAprobadas.length > 0) {
+                      tieneSolicitudNueva = aprobadasData.solicitudesAprobadas.some(s => 
+                        s.numero_inventario === numeroInventarioRechazado
+                      );
+                    }
+                    
+                    if (!tieneSolicitudNueva && pendientesData.success && pendientesData.solicitudesPendientes && pendientesData.solicitudesPendientes.length > 0) {
+                      tieneSolicitudNueva = pendientesData.solicitudesPendientes.some(s => 
+                        s.numero_inventario === numeroInventarioRechazado
+                      );
+                    }
+                    
+                    if (tieneSolicitudNueva) {
+                      // Marcar como mostrada para evitar mostrar el modal
+                      const idConTimestamp = String(solicitudRechazada.id) + '_' + (solicitudRechazada.procesado_at || solicitudRechazada.created_at || Date.now());
+                      solicitudesRechazadasMostradas.add(idConTimestamp);
+                      solicitudesRechazadasMostradas.add(idSolicitud);
+                      // También agregar el número de inventario al historial para evitar mostrar cualquier rechazo de ese número
+                      solicitudesRechazadasMostradas.add('INV_' + numeroInventarioRechazado);
+                      guardarSolicitudesRechazadasMostradas();
+                      return;
+                    }
+                    
+                    // Verificar también por ID si hay una solicitud aprobada con el mismo ID
+                    if (aprobadasData.success && aprobadasData.solicitudesAprobadas.length > 0) {
+                      const solicitudAprobada = aprobadasData.solicitudesAprobadas.find(s => 
+                        (s.id && s.id.toString() === solicitudRechazada.id?.toString()) ||
+                        (s.numero_inventario === solicitudRechazada.numero_inventario)
+                      );
+                      
+                      if (solicitudAprobada) {
+                        const idConTimestamp = String(solicitudRechazada.id) + '_' + (solicitudRechazada.procesado_at || solicitudRechazada.created_at || Date.now());
+                        solicitudesRechazadasMostradas.add(idConTimestamp);
+                        solicitudesRechazadasMostradas.add(idSolicitud);
+                        guardarSolicitudesRechazadasMostradas();
+                        return;
+                      }
+                    }
+                
+                    // CUARTO: Solo mostrar si no se ha mostrado antes (verificación redundante por si acaso)
+                    if (!solicitudesRechazadasMostradas.has(idSolicitud)) {
+                      
+                      // Marcar como mostrada INMEDIATAMENTE con timestamp para tracking
+                      // Usar el ID de la solicitud con timestamp para permitir limpieza futura
+                      const idConTimestamp = String(solicitudRechazada.id) + '_' + (solicitudRechazada.procesado_at || solicitudRechazada.created_at || Date.now());
+                      solicitudesRechazadasMostradas.add(idConTimestamp);
+                      // También agregar el ID simple para verificación rápida
+                      solicitudesRechazadasMostradas.add(idSolicitud);
+                      guardarSolicitudesRechazadasMostradas(); // Guardar en localStorage
+                  modalRechazoEnProceso = true;
+                  
+                  // Deshabilitar COMPLETAMENTE el polling
+                  pollingActivo = false;
+                  if (intervalId) {
+                    clearInterval(intervalId);
+                    intervalId = null;
+                  }
+                
+                // Mostrar el modal
+                mostrarModalRechazo(solicitudRechazada);
+                  
+                  // Reactivar el botón de solicitar aprobación
+                  const btnSolicitarAprobacion = document.getElementById('btnSolicitarAprobacion');
+                  if (btnSolicitarAprobacion && btnSolicitarAprobacion.disabled) {
+                    btnSolicitarAprobacion.disabled = false;
+                    btnSolicitarAprobacion.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Solicitar Aprobación';
+                  }
+                  
+                  // Desactivar el botón de guardar
+                  const btnGuardarItem = document.getElementById('btnGuardarItem');
+                  if (btnGuardarItem) {
+                    btnGuardarItem.disabled = true;
+                    btnGuardarItem.innerHTML = '<i class="fas fa-save me-1"></i>Guardar Ítem';
+                  }
+                  
+                  // Mostrar mensaje de estado
+                  const estadoSolicitud = document.getElementById('estadoSolicitud');
+                  const mensajeEstado = document.getElementById('mensajeEstado');
+                  if (estadoSolicitud && mensajeEstado) {
+                    mensajeEstado.textContent = 'Tienes una solicitud rechazada. Revisa las observaciones.';
+                    estadoSolicitud.className = 'alert alert-warning';
+                    estadoSolicitud.classList.remove('d-none');
+                  }
+                } else {
+                  // Solicitud ya mostrada anteriormente
+                      console.log('⏭️  Solicitud rechazada ya mostrada anteriormente:', idSolicitud);
+                    }
+                  })
+                  .catch(error => {
+                    console.error('Error verificando solicitudes aprobadas en verificarSolicitudesRechazadas:', error);
+                    // Continuar con el flujo normal si hay error
+                    if (!solicitudesRechazadasMostradas.has(idSolicitud)) {
+                      const idConTimestamp = solicitudRechazada.id + '_' + (solicitudRechazada.procesado_at || solicitudRechazada.created_at || Date.now());
+                      solicitudesRechazadasMostradas.add(idConTimestamp);
+                      solicitudesRechazadasMostradas.add(idSolicitud);
+                      guardarSolicitudesRechazadasMostradas();
+                      modalRechazoEnProceso = true;
+                      mostrarModalRechazo(solicitudRechazada);
+                    }
+                  });
+              }
+            }
+          })
+          .catch(() => {
+            // Error silencioso para seguridad
+          })
+          .finally(() => {
+            verificacionRechazosEnProgreso = false;
+            // El timestamp ya se actualizó al inicio, no es necesario actualizarlo aquí
+          });
+      }
+      
+      // Función para mostrar modal de rechazo
+      function mostrarModalRechazo(solicitud) {
+        const rechazoNumeroInventario = document.getElementById('rechazoNumeroInventario');
+        const rechazoTipo = document.getElementById('rechazoTipo');
+        const rechazoMarca = document.getElementById('rechazoMarca');
+        const rechazoModelo = document.getElementById('rechazoModelo');
+        const rechazoSerial = document.getElementById('rechazoSerial');
+        const rechazoCantidad = document.getElementById('rechazoCantidad');
+        const rechazoResponsable = document.getElementById('rechazoResponsable');
+        const rechazoObservaciones = document.getElementById('rechazoObservaciones');
+        const rechazoFecha = document.getElementById('rechazoFecha');
+        
+        if (rechazoNumeroInventario) rechazoNumeroInventario.textContent = solicitud.numero_inventario || '-';
+        if (rechazoTipo) rechazoTipo.textContent = solicitud.tipo_nombre || '-';
+        if (rechazoMarca) rechazoMarca.textContent = solicitud.marca_nombre || '-';
+        if (rechazoModelo) rechazoModelo.textContent = solicitud.modelo_nombre || '-';
+        if (rechazoSerial) rechazoSerial.textContent = solicitud.serial || '-';
+        if (rechazoCantidad) rechazoCantidad.textContent = solicitud.cantidad || '-';
+        if (rechazoResponsable) rechazoResponsable.textContent = solicitud.responsable_nombre || '-';
+        if (rechazoObservaciones) rechazoObservaciones.textContent = solicitud.observaciones || 'Sin observaciones';
+        
+        if (rechazoFecha && solicitud.procesado_at) {
+        const fecha = new Date(solicitud.procesado_at);
+          rechazoFecha.textContent = fecha.toLocaleString();
+        }
+        
+        const modalElement = document.getElementById('modalRechazo');
+        if (modalElement && typeof bootstrap !== 'undefined') {
+          const modal = new bootstrap.Modal(modalElement);
+        modal.show();
+        
+        modalElement.addEventListener('hidden.bs.modal', function() {
+            // Resetear controles inmediatamente
+            modalRechazoMostrado = false;
+            modalRechazoEnProceso = false;
+            
+            // NO limpiar el historial aquí - mantener el ID de la solicitud en el historial
+            // para evitar que se muestre nuevamente. El historial se limpiará automáticamente
+            // cuando las solicitudes sean más antiguas de 24 horas.
+            // El ID de la solicitud ya está guardado en solicitudesRechazadasMostradas
+            // y se mantendrá hasta que se limpie por antigüedad.
+            
+            // Reanudar el polling para verificar solicitudes aprobadas
+            pollingActivo = true;
+            if (!intervalId) {
+              intervalId = setInterval(verificarSolicitudesAprobadasControlada, 30000);
+            }
+            
+            // Verificar inmediatamente las solicitudes aprobadas al cerrar el modal
+            verificarSolicitudesAprobadas();
+            
+            if (typeof limpiarEstadoCompleto === 'function') {
+          limpiarEstadoCompleto();
+            }
+        }, { once: true });
+        }
+      }
+      
+      // Variable para controlar el polling y evitar bucles
+      let pollingActivo = true;
+      let ultimaVerificacionAprobadas = new Date();
+      let verificacionAprobadasEnProgreso = false;
+      let intervalId = null;
+      
+      // Función para verificar solicitudes aprobadas con control de bucle
+      function verificarSolicitudesAprobadasControlada() {
+        if (!pollingActivo || verificacionAprobadasEnProgreso) return;
+        
+        // Solo verificar si han pasado al menos 3 segundos desde la última verificación
+        const ahora = new Date();
+        if (ahora - ultimaVerificacionAprobadas < 3000) {
+          return;
+        }
+        ultimaVerificacionAprobadas = ahora;
+        
+        // Verificar solicitudes aprobadas PRIMERO
+        // Esto asegura que si hay solicitudes aprobadas, no se muestre el modal de rechazo
+        verificarSolicitudesAprobadas().then(() => {
+          // NO verificar rechazadas desde aquí para evitar bucles
+          // El intervalo independiente se encargará de verificar rechazadas
+        });
+      }
+      
+      // Función para detener el polling (útil para debugging o cuando se cierra la página)
+      window.detenerPolling = function() {
+        pollingActivo = false;
+        if (intervalId) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+      };
+      
+      // Función para reanudar el polling
+      window.reanudarPolling = function() {
+        if (!intervalId) {
+          pollingActivo = true;
+          intervalId = setInterval(verificarSolicitudesAprobadasControlada, 30000);
+        }
+      };
+      
+      // Función para limpiar el historial de solicitudes rechazadas (útil para debugging)
+      window.limpiarHistorialRechazos = function() {
+        solicitudesRechazadasMostradas.clear();
+        localStorage.removeItem('solicitudesRechazadasMostradas');
+      };
+      
+      // Verificar solicitudes aprobadas cada 30 segundos (aumentado para evitar error 429)
+      intervalId = setInterval(verificarSolicitudesAprobadasControlada, 30000);
+      
+      // Agregar un intervalo adicional para verificar solicitudes rechazadas cada 30 segundos
+      // Esto asegura que se detecten los rechazos rápidamente sin generar bucles
+      let intervalRechazadas = setInterval(() => {
+        // Solo verificar si:
+        // 1. No hay modal en proceso
+        // 2. El polling está activo
+        // 3. No hay verificación en progreso
+        // 4. Han pasado al menos 10 segundos desde la última verificación
+        if (!modalRechazoEnProceso && pollingActivo && !verificacionRechazosEnProgreso) {
+          const ahora = new Date();
+          const tiempoDesdeUltimaVerificacion = ahora - ultimaVerificacionRechazos;
+          
+          // Solo verificar si han pasado al menos 10 segundos
+          if (tiempoDesdeUltimaVerificacion >= 10000) {
+            // Solo verificar si no hay solicitudes aprobadas pendientes
+            fetch('/solicitudes/api/solicitudes-aprobadas')
+              .then(response => response.json())
+              .then(data => {
+                if (!data.success || data.solicitudesAprobadas.length === 0) {
+                  verificarSolicitudesRechazadas();
+                }
+              })
+              .catch(() => {
+                // Error silencioso para seguridad
+              });
+          }
+        }
+      }, 5000); // Verificar cada 5 segundos para detectar rechazos rápidamente
+      
+      // NO verificar solicitudes rechazadas automáticamente para evitar bucles
+      // Solo se verificará cuando sea necesario (por ejemplo, después de enviar una solicitud)
+      
+      // Verificar solicitudes aprobadas al cargar la página PRIMERO
+      if (typeof verificarSolicitudesAprobadas === 'function') {
+        verificarSolicitudesAprobadas().then(() => {
+          // Solo verificar rechazadas después de verificar aprobadas
+          // y solo si no hay aprobadas pendientes
+          fetch('/solicitudes/api/solicitudes-aprobadas')
+            .then(response => response.json())
+            .then(data => {
+              if (!data.success || data.solicitudesAprobadas.length === 0) {
+                // Solo verificar rechazadas si NO hay solicitudes aprobadas
+      verificarSolicitudesRechazadas();
+              } else {
+                // Si hay aprobadas, limpiar historial de rechazadas
+                solicitudesRechazadasMostradas.clear();
+                guardarSolicitudesRechazadasMostradas();
+              }
+            })
+            .catch(() => {
+              // Si hay error, verificar rechazadas de todas formas
+              verificarSolicitudesRechazadas();
+            });
+        });
+      }
+      
+      // Buscar botones dentro del scope de la pestaña "Agregar"
+      const agregarTab = document.getElementById('agregar');
+      const btnSolicitarAprobacionTab = agregarTab ? agregarTab.querySelector('#btnSolicitarAprobacion') : null;
+      const btnGuardarItemTab = agregarTab ? agregarTab.querySelector('#btnGuardarItem') : null;
+      const estadoSolicitudTab = agregarTab ? agregarTab.querySelector('#estadoSolicitud') : null;
+      const mensajeEstadoTab = agregarTab ? agregarTab.querySelector('#mensajeEstado') : null;
+      
+      // Usar botones del tab si existen, sino usar los globales
+      const btnSolicitarFinal = btnSolicitarAprobacionTab || btnSolicitarAprobacion || document.getElementById('btnSolicitarAprobacion');
+      const btnGuardarFinal = btnGuardarItemTab || btnGuardarItem || document.getElementById('btnGuardarItem');
+      const estadoSolicitudFinal = estadoSolicitudTab || estadoSolicitud || document.getElementById('estadoSolicitud');
+      const mensajeEstadoFinal = mensajeEstadoTab || mensajeEstado || document.getElementById('mensajeEstado');
+      
+      if (btnSolicitarFinal) {
+        // Remover cualquier event listener anterior para evitar duplicados
+        const nuevoBtn = btnSolicitarFinal.cloneNode(true);
+        btnSolicitarFinal.parentNode.replaceChild(nuevoBtn, btnSolicitarFinal);
+        const btnSolicitarFinalNuevo = document.getElementById('btnSolicitarAprobacion');
+        
+        btnSolicitarFinalNuevo.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const form = document.getElementById('formAgregarItem');
+          if (!form) {
+            alert('Error: No se encontró el formulario. Por favor, recargue la página.');
+            return;
+          }
+          
+          const formData = new FormData(form);
+          
+          // Validar que todos los campos estén llenos
+          const camposRequeridos = ['tipo', 'marca', 'modelo', 'responsable', 'serial', 'cantidad'];
+          let camposVacios = [];
+          
+          camposRequeridos.forEach(campo => {
+            const valor = formData.get(campo);
+            if (!valor || valor.trim() === '') {
+              camposVacios.push(campo);
+            }
+          });
+          
+          if (camposVacios.length > 0) {
+            alert('Por favor complete todos los campos requeridos: ' + camposVacios.join(', '));
+            return;
+          }
+          
+          // Convertir FormData a objeto JSON
+          const data = {
+            numero_inventario: formData.get('numero_inventario') || '',
+            tipo: formData.get('tipo'),
+            marca: formData.get('marca'),
+            modelo: formData.get('modelo'),
+            serial: formData.get('serial'),
+            cantidad: formData.get('cantidad'),
+            responsable: formData.get('responsable')
+          };
+          
+          // Guardar el número de inventario antes de enviar para limpiar el historial después
+          const numeroInventarioEnviado = data.numero_inventario;
+          
+          // Deshabilitar el botón mientras se procesa
+          btnSolicitarFinalNuevo.disabled = true;
+          btnSolicitarFinalNuevo.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Enviando...';
+          
+          // Enviar solicitud de aprobación
+          fetch('/solicitudes/items/solicitar', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+          })
+          .then(response => {
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+          })
+          .then(data => {
+            if (data.success) {
+              if (mensajeEstadoFinal) {
+                mensajeEstadoFinal.textContent = 'Solicitud enviada exitosamente. Esperando aprobación del administrador.';
+              }
+              if (estadoSolicitudFinal) {
+                estadoSolicitudFinal.className = 'alert alert-success';
+                estadoSolicitudFinal.classList.remove('d-none');
+              }
+              if (btnSolicitarFinalNuevo) {
+                btnSolicitarFinalNuevo.disabled = true;
+                btnSolicitarFinalNuevo.innerHTML = '<i class="fas fa-clock me-1"></i>Solicitud Enviada';
+              }
+              
+              // Asegurar que el botón Guardar permanezca desactivado hasta la aprobación
+              if (btnGuardarFinal) {
+                btnGuardarFinal.disabled = true;
+                btnGuardarFinal.innerHTML = '<i class="fas fa-save me-1"></i>Guardar Ítem';
+              }
+              
+              // Limpiar notificaciones de aprobación anteriores
+              const notificacionAprobacion = document.getElementById('notificacionAprobacion');
+              if (notificacionAprobacion) {
+                notificacionAprobacion.classList.add('d-none');
+                notificacionAprobacionMostrada = false;
+              }
+              
+              // Resetear el estado de verificación
+              ultimoEstadoSolicitud = null;
+              
+              // Resetear el control del modal para permitir futuras notificaciones
+              modalRechazoMostrado = false;
+              modalRechazoEnProceso = false;
+              
+              // IMPORTANTE: Limpiar del historial todas las solicitudes rechazadas con el mismo número de inventario
+              // Esto evita que se muestre el modal de rechazo para solicitudes que ya fueron corregidas
+              if (numeroInventarioEnviado) {
+                const idsAEliminar = [];
+                solicitudesRechazadasMostradas.forEach(id => {
+                  const idStr = String(id);
+                  // Si el ID contiene el número de inventario, eliminarlo del historial
+                  if (idStr.includes(numeroInventarioEnviado)) {
+                    idsAEliminar.push(id);
+                  }
+                });
+                idsAEliminar.forEach(id => {
+                  solicitudesRechazadasMostradas.delete(id);
+                });
+                // Agregar un marcador especial para este número de inventario para evitar mostrar rechazos futuros
+                solicitudesRechazadasMostradas.add('INV_' + numeroInventarioEnviado);
+                guardarSolicitudesRechazadasMostradas();
+              }
+              
+              // Limpiar solicitudes rechazadas antiguas para permitir nuevas notificaciones
+              limpiarSolicitudesRechazadasAntiguas();
+              
+              // Cerrar el modal de rechazo si está abierto
+              const modalRechazo = document.getElementById('modalRechazo');
+              if (modalRechazo) {
+                const modalInstance = bootstrap.Modal.getInstance(modalRechazo);
+                if (modalInstance && modalInstance._isShown) {
+                  modalInstance.hide();
+                  modalRechazoEnProceso = false;
+                  modalRechazoMostrado = false;
+                }
+              }
+              
+              // Reanudar el polling ahora que se envió una nueva solicitud
+              pollingActivo = true;
+              if (!intervalId) {
+                intervalId = setInterval(verificarSolicitudesAprobadasControlada, 30000);
+              }
+              
+              // NO verificar solicitudes rechazadas inmediatamente después de enviar
+              // El polling normal se encargará de detectar cambios de estado
+            } else {
+              console.error('❌ Error en la respuesta:', data.message);
+              // Rehabilitar el botón en caso de error
+              if (btnSolicitarFinalNuevo) {
+                btnSolicitarFinalNuevo.disabled = false;
+                btnSolicitarFinalNuevo.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Solicitar Aprobación';
+              }
+              if (mensajeEstadoFinal) {
+                mensajeEstadoFinal.textContent = 'Error al enviar la solicitud: ' + (data.message || 'Error desconocido');
+              }
+              if (estadoSolicitudFinal) {
+                estadoSolicitudFinal.className = 'alert alert-danger';
+                estadoSolicitudFinal.classList.remove('d-none');
+              }
+            }
+          })
+          .catch(error => {
+            console.error('❌ Error en la petición:', error);
+            // Rehabilitar el botón en caso de error
+            if (btnSolicitarFinalNuevo) {
+              btnSolicitarFinalNuevo.disabled = false;
+              btnSolicitarFinalNuevo.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Solicitar Aprobación';
+            }
+            if (mensajeEstadoFinal) {
+              mensajeEstadoFinal.textContent = 'Error al enviar la solicitud. Intente nuevamente.';
+            }
+            if (estadoSolicitudFinal) {
+              estadoSolicitudFinal.className = 'alert alert-danger';
+              estadoSolicitudFinal.classList.remove('d-none');
+            }
+          });
+        });
+      }
+      
+      if (btnGuardarItem) {
+        btnGuardarItem.addEventListener('click', function() {
+          // Verificar primero si hay solicitudes aprobadas
+          fetch('/solicitudes/api/solicitudes-aprobadas')
+            .then(response => response.json())
+            .then(data => {
+              if (!data.success || data.solicitudesAprobadas.length === 0) {
+                // No hay solicitudes aprobadas, mostrar modal de error
+                mostrarModalError('Operación Inválida', 
+                  'No se puede guardar el ítem porque aún no ha sido aprobado por el administrador. ' +
+                  'Por favor, espere a que su solicitud sea aprobada antes de intentar guardar.');
+                return;
+              }
+              
+              // Proceder con el guardado
+              procederConGuardado();
+            })
+            .catch(error => {
+              console.error('Error verificando solicitudes aprobadas:', error);
+              mostrarModalError('Error de Verificación', 
+                'No se pudo verificar el estado de la solicitud. Por favor, intente nuevamente.');
+            });
+        });
+      }
+      
+      // Función para proceder con el guardado
+      function procederConGuardado() {
+          const form = document.getElementById('formAgregarItem');
+          const formData = new FormData(form);
+        
+        // Convertir FormData a objeto JSON
+        const data = {
+          numero_inventario: formData.get('numero_inventario') || '',
+          tipo: formData.get('tipo'),
+          marca: formData.get('marca'),
+          modelo: formData.get('modelo'),
+          serial: formData.get('serial'),
+          cantidad: formData.get('cantidad'),
+          responsable: formData.get('responsable')
+        };
+
+          
+          // Enviar para guardar el ítem
+          fetch('/solicitudes/items/guardar', {
+            method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              mensajeEstado.textContent = 'Ítem guardado exitosamente en el inventario.';
+              estadoSolicitud.className = 'alert alert-success';
+              estadoSolicitud.classList.remove('d-none');
+              btnGuardarItem.disabled = true;
+              btnGuardarItem.innerHTML = '<i class="fas fa-check me-1"></i>Ítem Guardado';
+            
+              // Actualizar la métrica del total de inventario después de un pequeño delay
+              // para asegurar que el item ya esté guardado en la base de datos
+              setTimeout(() => {
+                actualizarMetricaTotalInventario();
+              }, 500);
+            
+            // Verificar si hay más solicitudes aprobadas después de 2 segundos
+              setTimeout(() => {
+              verificarSolicitudesAprobadas();
+              }, 2000);
+            } else {
+              mensajeEstado.textContent = 'Error al guardar el ítem: ' + (data.message || 'Error desconocido');
+              estadoSolicitud.className = 'alert alert-danger';
+              estadoSolicitud.classList.remove('d-none');
+            }
+          })
+          .catch(() => {
+            mensajeEstado.textContent = 'Error al guardar el ítem. Intente nuevamente.';
+            estadoSolicitud.className = 'alert alert-danger';
+            estadoSolicitud.classList.remove('d-none');
+          });
+      }
+      
+      // Función para actualizar la métrica del total de inventario
+      function actualizarMetricaTotalInventario() {
+        // Hacer una petición al servidor para obtener el total actualizado
+        fetch('/solicitudes/api/total-inventario')
+          .then(response => {
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+          })
+          .then(data => {
+            if (data.success && data.total !== undefined) {
+              const metricElement = document.querySelector('[data-metric="total"]');
+              if (metricElement) {
+                // Animar el cambio del número
+                const oldValue = parseInt(metricElement.textContent.trim()) || 0;
+                const newValue = parseInt(data.total);
+                
+                if (oldValue !== newValue) {
+                  // Efecto de animación
+                  metricElement.style.transition = 'all 0.3s ease';
+                  metricElement.style.transform = 'scale(1.2)';
+                  metricElement.style.color = '#28a745';
+                  
+                  setTimeout(() => {
+                    metricElement.textContent = newValue;
+                    metricElement.style.transform = 'scale(1)';
+                    setTimeout(() => {
+                      metricElement.style.color = '';
+                    }, 500);
+                  }, 150);
+                }
+              }
+            }
+          })
+          .catch(() => {
+            // Si falla, recargar la página después de 3 segundos
+            setTimeout(() => {
+              window.location.reload();
+            }, 3000);
+          });
+      }
+      
+      // Función para mostrar modal de error
+      function mostrarModalError(titulo, mensaje) {
+        document.getElementById('modalErrorTitulo').textContent = titulo;
+        document.getElementById('modalErrorMensaje').textContent = mensaje;
+        
+        // Mostrar el modal usando Bootstrap
+        const modal = new bootstrap.Modal(document.getElementById('modalError'));
+        modal.show();
+      }
+      
+      // Función para limpiar completamente el estado
+      function limpiarEstadoCompleto() {
+          // Limpiar mensajes de estado
+          const estadoSolicitud = document.getElementById('estadoSolicitud');
+          const notificacionAprobacion = document.getElementById('notificacionAprobacion');
+          
+          if (estadoSolicitud) {
+            estadoSolicitud.classList.add('d-none');
+          }
+          
+          if (notificacionAprobacion) {
+            notificacionAprobacion.classList.add('d-none');
+          notificacionAprobacionMostrada = false;
+          }
+          
+          // Reactivar botón de solicitar aprobación
+          const btnSolicitarAprobacion = document.getElementById('btnSolicitarAprobacion');
+          if (btnSolicitarAprobacion) {
+            btnSolicitarAprobacion.disabled = false;
+            btnSolicitarAprobacion.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Solicitar Aprobación';
+          }
+          
+          // Desactivar botón de guardar
+          const btnGuardarItem = document.getElementById('btnGuardarItem');
+          if (btnGuardarItem) {
+            btnGuardarItem.disabled = true;
+            btnGuardarItem.innerHTML = '<i class="fas fa-save me-1"></i>Guardar Ítem';
+          }
+        
+        // Resetear variables de estado
+        ultimoEstadoSolicitud = null;
+        
+        // Restaurar título original
+        if (document.title.includes('🔔')) {
+          document.title = document.title.replace('🔔 ', '');
+        }
+        
+      }
+      
+      // Función para limpiar el formulario
+      window.limpiarFormulario = function() {
+        const form = document.getElementById('formAgregarItem');
+        if (form) {
+          form.reset();
+          
+          // Limpiar estado completo
+          limpiarEstadoCompleto();
+          
+          // Cerrar cualquier modal abierto
+          const modalError = bootstrap.Modal.getInstance(document.getElementById('modalError'));
+          if (modalError) {
+            modalError.hide();
+          }
+          
+          const modalRechazo = bootstrap.Modal.getInstance(document.getElementById('modalRechazo'));
+          if (modalRechazo) {
+            modalRechazo.hide();
+          }
+          
+        }
+      };
+      
+      // Función para cerrar modal y limpiar formulario completamente
+      window.cerrarYLimpiarFormulario = function() {
+        // Cerrar el modal de rechazo
+        const modalRechazo = bootstrap.Modal.getInstance(document.getElementById('modalRechazo'));
+        if (modalRechazo) {
+          modalRechazo.hide();
+        }
+        
+        // Limpiar el formulario y estado completamente
+        limpiarFormulario();
+        
+        // Resetear el control del modal para permitir futuras notificaciones
+        modalRechazoMostrado = false;
+        modalRechazoEnProceso = false;
+        // NO limpiar solicitudesRechazadasMostradas para evitar mostrar el mismo rechazo
+        // solicitudesRechazadasMostradas.clear();
+        
+        // NO reanudar el polling automáticamente
+        // El polling se reanudará cuando el usuario envíe una nueva solicitud
+        
+        // Cambiar al tab de agregar ítem
+        const tabAgregar = document.getElementById('agregar-tab');
+        if (tabAgregar) {
+          tabAgregar.click();
+        }
+        
+      };
+      
+      // Función para crear nueva solicitud con los datos del rechazo
+      window.crearNuevaSolicitudConDatos = function() {
+        // Cerrar el modal de rechazo
+        const modalRechazo = bootstrap.Modal.getInstance(document.getElementById('modalRechazo'));
+        if (modalRechazo) {
+          modalRechazo.hide();
+        }
+        
+        // Obtener los datos del modal de rechazo
+        const numeroInventario = document.getElementById('rechazoNumeroInventario').textContent;
+        const tipo = document.getElementById('rechazoTipo').textContent;
+        const marca = document.getElementById('rechazoMarca').textContent;
+        const modelo = document.getElementById('rechazoModelo').textContent;
+        const serial = document.getElementById('rechazoSerial').textContent;
+        const cantidad = document.getElementById('rechazoCantidad').textContent;
+        const responsable = document.getElementById('rechazoResponsable').textContent;
+        
+        // Limpiar solo el estado, no el formulario
+        limpiarEstadoCompleto();
+        
+        // Resetear el control del modal para permitir futuras notificaciones
+        modalRechazoMostrado = false;
+        modalRechazoEnProceso = false;
+        // NO limpiar solicitudesRechazadasMostradas para evitar mostrar el mismo rechazo
+        // solicitudesRechazadasMostradas.clear();
+        
+        // NO reanudar el polling automáticamente
+        // El polling se reanudará cuando el usuario envíe una nueva solicitud
+        
+        // Cambiar al tab de agregar ítem
+        const tabAgregar = document.getElementById('agregar-tab');
+        if (tabAgregar) {
+          tabAgregar.click();
+        }
+        
+        // Llenar el formulario con los datos del rechazo (si están disponibles)
+        setTimeout(() => {
+          const form = document.getElementById('formAgregarItem');
+          if (form) {
+            // Buscar y seleccionar el tipo
+            const tipoSelect = form.querySelector('select[name="tipo"]');
+            if (tipoSelect && tipo !== '-') {
+              // Buscar la opción que coincida con el nombre del tipo
+              const opcionesTipo = tipoSelect.querySelectorAll('option');
+              for (let opcion of opcionesTipo) {
+                if (opcion.textContent.trim() === tipo) {
+                  tipoSelect.value = opcion.value;
+                  tipoSelect.dispatchEvent(new Event('change'));
+                  break;
+                }
+              }
+            }
+            
+            // Llenar el serial
+            const serialInput = form.querySelector('input[name="serial"]');
+            if (serialInput && serial !== '-') {
+              serialInput.value = serial;
+            }
+            
+            // Llenar la cantidad
+            const cantidadInput = form.querySelector('input[name="cantidad"]');
+            if (cantidadInput && cantidad !== '-') {
+              cantidadInput.value = cantidad;
+            }
+            
+            // Buscar y seleccionar el responsable
+            const responsableSelect = form.querySelector('select[name="responsable"]');
+            if (responsableSelect && responsable !== '-') {
+              const opcionesResponsable = responsableSelect.querySelectorAll('option');
+              for (let opcion of opcionesResponsable) {
+                if (opcion.textContent.trim() === responsable) {
+                  responsableSelect.value = opcion.value;
+                  break;
+                }
+              }
+            }
+            
+          }
+        }, 500); // Esperar un poco para que se cargue el tab
+        
+      };
+      
+      // Limpiar polling cuando se cierre la página
+      window.addEventListener('beforeunload', function() {
+        if (intervalId) {
+          clearInterval(intervalId);
+        }
+        if (intervalRechazadas) {
+          clearInterval(intervalRechazadas);
+        }
+      });
+      
+      // Limpiar polling cuando se cambie de pestaña (opcional)
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+          // Página oculta, pausar polling
+          if (intervalId) {
+            clearInterval(intervalId);
+            intervalId = null;
+          }
+          // Detener verificación de rechazadas
+          if (intervalRechazadas) {
+            clearInterval(intervalRechazadas);
+            intervalRechazadas = null;
+          }
+        } else {
+          // Página visible, reanudar polling
+          if (!intervalId && pollingActivo) {
+            intervalId = setInterval(verificarSolicitudesAprobadasControlada, 3000);
+          }
+          // Reanudar verificación de rechazadas si existe
+          if (!intervalRechazadas && pollingActivo) {
+            intervalRechazadas = setInterval(() => {
+              if (!modalRechazoEnProceso && pollingActivo && !verificacionRechazosEnProgreso) {
+                const ahora = new Date();
+                const tiempoDesdeUltimaVerificacion = ahora - ultimaVerificacionRechazos;
+                
+                if (tiempoDesdeUltimaVerificacion >= 10000) {
+                  fetch('/solicitudes/api/solicitudes-aprobadas')
+                    .then(response => response.json())
+                    .then(data => {
+                      if (!data.success || data.solicitudesAprobadas.length === 0) {
+                        verificarSolicitudesRechazadas();
+                      }
+                    })
+                    .catch(error => {
+                      console.error('Error verificando aprobadas antes de verificar rechazadas:', error);
+                    });
+                }
+              }
+            }, 3000);
+          }
+        }
+      });
+    }); // Cierre del primer DOMContentLoaded
+  </script>
+  
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      const toast = params.get('toast');
+      const msg = params.get('msg');
+
+      if (tab) {
+        const tabBtn = document.getElementById(`${tab}-tab`);
+        if (tabBtn && typeof bootstrap !== 'undefined') {
+          const tabInstance = new bootstrap.Tab(tabBtn);
+          tabInstance.show();
+        }
+      }
+
+      let message = '';
+      let toastClass = 'text-bg-success';
+      if (toast === 'acta-cargada') {
+        message = 'Acta mensual cargada correctamente.';
+      } else if (toast === 'acta-actualizada') {
+        message = 'Acta mensual actualizada correctamente.';
+      } else if (toast === 'acta-error') {
+        message = msg || 'No fue posible procesar el acta mensual.';
+        toastClass = 'text-bg-danger';
+      }
+
+      if (message) {
+        const toastElement = document.getElementById('actaToast');
+        const toastMessage = document.getElementById('actaToastMessage');
+        if (toastElement && toastMessage && typeof bootstrap !== 'undefined') {
+          toastElement.classList.remove('text-bg-success', 'text-bg-danger');
+          toastElement.classList.add(toastClass);
+          toastMessage.textContent = message;
+          const toastInstance = new bootstrap.Toast(toastElement, { delay: 3500 });
+          toastInstance.show();
+        }
+
+        // Limpia query params para evitar repetir el toast al refrescar
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('tab');
+        cleanUrl.searchParams.delete('toast');
+        cleanUrl.searchParams.delete('msg');
+        window.history.replaceState({}, document.title, cleanUrl.toString());
+      }
+    });
+  </script>
+
+  <script>
+  // Inicializar sistema de actualizaciones automáticas
+  document.addEventListener('DOMContentLoaded', function() {
+    // Configurar ID de usuario global
+    window.currentUserId = document.body.dataset.userId;
+    
+    // Inicialización de AutoUpdateManager removida (ya se auto-inicializa desde public/js)
+      // Re-inicializar cuando se muestre la pestaña Agregar (por si el DOM se carga antes o se cambió de pestaña)
+      const agregarTabTrigger = document.querySelector('a[href="#agregar"]');
+      if (agregarTabTrigger) {
+        agregarTabTrigger.addEventListener('shown.bs.tab', function() {
+          const scopeShown = document.getElementById('agregar');
+          if (!scopeShown) return;
+          const tipo = scopeShown.querySelector('select[name="tipo"]');
+          const marca = scopeShown.querySelector('select[name="marca"]');
+          const modelo = scopeShown.querySelector('select[name="modelo"]');
+          if (tipo && tipo.value) {
+            actualizarMarcas();
+            setTimeout(() => {
+              if (marca && marca.value) {
+                actualizarModelos();
+              }
+            }, 150);
+          }
+        });
+    }
+    });
+  </script>
+</body>
+</html>

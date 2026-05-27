@@ -1,0 +1,127 @@
+/* Estilos unificados para cabeceras de tablas */
+
+/* Cabeceras con fondo azul claro (principal) */
+.thead-primary {
+  background: #a5d0f5 !important; /* Azul claro suave */
+  color: #ffffff !important; /* Texto blanco */
+  font-weight: 600;
+  text-shadow: none; /* Sin sombra para texto blanco */
+}
+
+.thead-primary th {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  padding: 1rem 0.75rem;
+  vertical-align: middle;
+  color: #ffffff !important; /* Asegurar texto blanco */
+}
+
+.thead-primary th i {
+  margin-right: 0.5rem;
+  font-size: 1rem;
+  color: #ffffff !important; /* Iconos blancos */
+}
+
+/* Cabeceras con fondo verde claro (alternativo) */
+.thead-success {
+  background: #90ee90 !important; /* Verde claro */
+  color: #000000 !important; /* Texto negro */
+  font-weight: 600;
+  text-shadow: none;
+}
+
+.thead-success th {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  padding: 1rem 0.75rem;
+  vertical-align: middle;
+  color: #000000 !important;
+}
+
+.thead-success th i {
+  margin-right: 0.5rem;
+  font-size: 1rem;
+  color: #000000 !important; /* Iconos negros */
+}
+
+/* Cabeceras con fondo azul cielo (alternativo suave) */
+.thead-info {
+  background: #b0e0e6 !important; /* Azul cielo claro */
+  color: #000000 !important; /* Texto negro */
+  font-weight: 600;
+  text-shadow: none;
+}
+
+.thead-info th {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  padding: 1rem 0.75rem;
+  vertical-align: middle;
+  color: #000000 !important;
+}
+
+.thead-info th i {
+  margin-right: 0.5rem;
+  font-size: 1rem;
+  color: #000000 !important; /* Iconos negros */
+}
+
+/* Efecto hover para las cabeceras */
+.thead-primary:hover {
+  background: #8bc4e0 !important; /* Azul un poco más oscuro al hacer hover */
+  transition: background 0.3s ease;
+}
+
+.thead-success:hover {
+  background: #7cfc7c !important; /* Verde un poco más oscuro al hacer hover */
+  transition: background 0.3s ease;
+}
+
+.thead-info:hover {
+  background: #9dd1dd !important; /* Azul cielo un poco más oscuro al hacer hover */
+  transition: background 0.3s ease;
+}
+
+/* Ajustes para iconos en las cabeceras - ya están definidos arriba */
+
+/* Responsive: ajustar padding en móviles */
+@media (max-width: 768px) {
+  .thead-primary th,
+  .thead-success th,
+  .thead-info th {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.875rem;
+  }
+  
+  .thead-primary th i,
+  .thead-success th i,
+  .thead-info th i {
+    margin-right: 0.25rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Sombras sutiles para profundidad */
+.thead-primary,
+.thead-success,
+.thead-info {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+
+/* Espaciado adicional en cabeceras */
+.thead-primary th:first-child,
+.thead-success th:first-child,
+.thead-info th:first-child {
+  padding-left: 1.5rem;
+}
+
+.thead-primary th:last-child,
+.thead-success th:last-child,
+.thead-info th:last-child {
+  padding-right: 1.5rem;
+}
+
+/* Combinación con table-hover para mejor UX */
+.table-hover tbody tr:hover {
+  background-color: rgba(108, 140, 232, 0.05);
+  transition: background-color 0.2s ease;
+}
+

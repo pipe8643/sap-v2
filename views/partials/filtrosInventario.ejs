@@ -1,0 +1,43 @@
+<!-- views/partials/filtrosInventario.ejs -->
+<form class="row g-2 mb-3 filtros-inventario" data-tabla="<%= tablaId %>" data-area="<%= area %>">
+  <div class="col-md-3">
+    <select name="tipo" class="form-select">
+      <option value="">Todos los tipos</option>
+      <% (tipos||[]).forEach(t => { %>
+        <option value="<%= t.id %>"><%= t.nombre %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="col-md-3">
+    <select name="marca" class="form-select">
+      <option value="">Todas las marcas</option>
+      <% (marcas||[]).forEach(m => { %>
+        <option value="<%= m.id %>"><%= m.nombre %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="col-md-3">
+    <select name="responsable" class="form-select">
+      <option value="">Todos los responsables</option>
+      <% (responsables||[]).forEach(r => { %>
+        <option value="<%= r.id %>"><%= r.nombre %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="col-md-3">
+    <select name="sucursal" class="form-select">
+      <option value="">Todas las sucursales</option>
+      <% (sucursales||[]).forEach(s => { %>
+        <option value="<%= s.id %>"><%= s.nombre %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="col-12 mt-2">
+    <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+    <button type="button" class="btn btn-secondary btn-sm btn-reset">Reset</button>
+  </div>
+</form>

@@ -1,0 +1,197 @@
+{
+  "analysis": {
+    "timestamp": "2025-10-26T16:20:27.584Z",
+    "duplicates": [
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap JS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+        "count": 2
+      },
+      {
+        "type": "external_library",
+        "library": "FontAwesome",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Chart.js",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "SweetAlert2",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "QR Code",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-create-user.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-edit-user.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-logs.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "FontAwesome",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-logs.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-users.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\catalogos-index.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap JS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\catalogos-index.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\dashboard.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap JS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\dashboard.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\login.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\mfa-setup.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\mfa.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\politicas.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap CSS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\solicitudes-admin.ejs",
+        "count": 1
+      },
+      {
+        "type": "external_library",
+        "library": "Bootstrap JS",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\solicitudes-admin.ejs",
+        "count": 1
+      },
+      {
+        "type": "duplicate_function",
+        "function": "a",
+        "files": [
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\public\\js\\qrcode.min.js",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\public\\js\\qrcode.min.js"
+        ]
+      }
+    ],
+    "suggestions": [
+      {
+        "type": "centralize_libraries",
+        "priority": "high",
+        "description": "Centralizar librerías externas en un layout base",
+        "files": [
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin\\dashboard.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-create-user.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-edit-user.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-logs.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-logs.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\admin-users.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\catalogos-index.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\catalogos-index.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\dashboard.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\dashboard.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\login.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\mfa-setup.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\mfa.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\politicas.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\solicitudes-admin.ejs",
+          "C:\\Users\\ADMIN\\Downloads\\sap_V2\\views\\solicitudes-admin.ejs"
+        ],
+        "solution": "Crear views/layouts/base.ejs con todas las librerías"
+      },
+      {
+        "type": "create_common_functions",
+        "priority": "medium",
+        "description": "Crear archivo de funciones comunes",
+        "functions": [
+          "a"
+        ],
+        "solution": "Crear public/js/common-functions.js"
+      }
+    ],
+    "summary": {
+      "totalDuplicates": 22,
+      "externalLibraries": 21,
+      "duplicateFunctions": 1
+    }
+  },
+  "changes": {
+    "timestamp": "2025-10-26T16:20:27.595Z",
+    "totalChanges": 1,
+    "changes": [
+      {
+        "type": "create",
+        "file": "C:\\Users\\ADMIN\\Downloads\\sap_V2\\public\\js\\common-functions.js",
+        "description": "Funciones comunes creadas"
+      }
+    ]
+  }
+}

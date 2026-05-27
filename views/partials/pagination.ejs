@@ -1,0 +1,159 @@
+<!-- Componente de paginación reutilizable -->
+<% if (typeof pagination !== 'undefined' && pagination && pagination.totalPages > 0) { %>
+<%
+  const currentPaginationUrl = new URL(urls.current, 'http://localhost');
+  const buildPaginationUrl = ({ page, limit }) => {
+    const params = new URLSearchParams(currentPaginationUrl.search);
+
+    if (typeof page !== 'undefined' && page !== null) {
+      params.set('page', String(page));
+    }
+
+    if (typeof limit !== 'undefined' && limit !== null) {
+      if (Number(limit) === 10) {
+        params.delete('limit');
+      } else {
+        params.set('limit', String(limit));
+      }
+      params.set('page', '1');
+    }
+
+    const query = params.toString();
+    return `${currentPaginationUrl.pathname}${query ? `?${query}` : ''}`;
+  };
+%>
+<div class="row mt-4">
+  <div class="col-12 col-md-6">
+    <!-- Información de paginación -->
+    <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center">
+      <span class="text-muted me-3 mb-2 mb-sm-0">
+        <i class="fas fa-info-circle me-1"></i>
+        Mostrando <%= pagination.startItem %>-<%= pagination.endItem %> de <%= pagination.totalItems %> elementos
+      </span>
+      
+      <!-- Selector de elementos por página -->
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+          <i class="fas fa-list me-1"></i>
+          <%= pagination.itemsPerPage %> por página
+        </button>
+        <ul class="dropdown-menu">
+          <li><a class="dropdown-item" href="<%= buildPaginationUrl({ limit: 10 }) %>">
+            <i class="fas fa-list me-2"></i>10 por página
+          </a></li>
+          <li><a class="dropdown-item" href="<%= buildPaginationUrl({ limit: 30 }) %>">
+            <i class="fas fa-list me-2"></i>30 por página
+          </a></li>
+          <li><a class="dropdown-item" href="<%= buildPaginationUrl({ limit: 50 }) %>">
+            <i class="fas fa-list me-2"></i>50 por página
+          </a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-md-6">
+    <!-- Navegación de páginas -->
+    <% if (pagination.totalPages > 0) { %>
+    <nav aria-label="Navegación de páginas">
+      <ul class="pagination pagination-sm justify-content-center justify-content-md-end">
+        <!-- Primera página -->
+        <% if (pagination.hasPrevPage) { %>
+          <li class="page-item">
+            <a class="page-link" href="<%= urls.first %>" aria-label="Primera página">
+              <span aria-hidden="true">&laquo;&laquo;</span>
+            </a>
+          </li>
+        <% } else { %>
+          <li class="page-item disabled">
+            <span class="page-link">&laquo;&laquo;</span>
+          </li>
+        <% } %>
+
+        <!-- Página anterior -->
+        <% if (pagination.hasPrevPage) { %>
+          <li class="page-item">
+            <a class="page-link" href="<%= urls.prev %>" aria-label="Página anterior">
+              <span aria-hidden="true">&laquo;</span>
+            </a>
+          </li>
+        <% } else { %>
+          <li class="page-item disabled">
+            <span class="page-link">&laquo;</span>
+          </li>
+        <% } %>
+
+        <!-- Páginas numeradas -->
+        <% 
+          const startPage = Math.max(1, pagination.currentPage - 2);
+          const endPage = Math.min(pagination.totalPages, pagination.currentPage + 2);
+        %>
+        
+        <% if (startPage > 1) { %>
+          <li class="page-item">
+            <a class="page-link" href="<%= urls.first %>">1</a>
+          </li>
+          <% if (startPage > 2) { %>
+            <li class="page-item disabled">
+              <span class="page-link">...</span>
+            </li>
+          <% } %>
+        <% } %>
+
+        <% for (let i = startPage; i <= endPage; i++) { %>
+          <li class="page-item <%= i === pagination.currentPage ? 'active' : '' %>">
+            <% if (i === pagination.currentPage) { %>
+              <span class="page-link"><%= i %></span>
+            <% } else { %>
+              <a class="page-link" href="<%= buildPaginationUrl({ page: i }) %>"><%= i %></a>
+            <% } %>
+          </li>
+        <% } %>
+
+        <% if (endPage < pagination.totalPages) { %>
+          <% if (endPage < pagination.totalPages - 1) { %>
+            <li class="page-item disabled">
+              <span class="page-link">...</span>
+            </li>
+          <% } %>
+          <li class="page-item">
+            <a class="page-link" href="<%= urls.last %>"><%= pagination.totalPages %></a>
+          </li>
+        <% } %>
+
+        <!-- Página siguiente -->
+        <% if (pagination.hasNextPage) { %>
+          <li class="page-item">
+            <a class="page-link" href="<%= urls.next %>" aria-label="Página siguiente">
+              <span aria-hidden="true">&raquo;</span>
+            </a>
+          </li>
+        <% } else { %>
+          <li class="page-item disabled">
+            <span class="page-link">&raquo;</span>
+          </li>
+        <% } %>
+
+        <!-- Última página -->
+        <% if (pagination.hasNextPage) { %>
+          <li class="page-item">
+            <a class="page-link" href="<%= urls.last %>" aria-label="Última página">
+              <span aria-hidden="true">&raquo;&raquo;</span>
+            </a>
+          </li>
+        <% } else { %>
+          <li class="page-item disabled">
+            <span class="page-link">&raquo;&raquo;</span>
+          </li>
+        <% } %>
+      </ul>
+    </nav>
+    <% } else { %>
+      <!-- Mensaje cuando no hay paginación -->
+      <div class="text-end">
+        <small class="text-muted">Todos los elementos mostrados</small>
+      </div>
+    <% } %>
+  </div>
+</div>
+<% } %>
