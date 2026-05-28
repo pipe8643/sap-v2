@@ -18,9 +18,17 @@ const inventarioRoutes = require("./routes/inventario");
 const politicasRoutes = require("./routes/politicas");
 const downloadsRoutes = require("./routes/downloads");
 const accessLogger = require("./middleware/accessLogger");
-const { generalLimiter, loginLimiter, adminLimiter, mfaLimiter, securityHeaders } = require('./config/security');
+const { generalLimiter, adminLimiter, securityHeaders } = require('./config/security');
 
 const app = express();
+
+// Detrás de Nginx/proxy (necesario para cookies seguras con HTTPS)
+if (process.env.TRUST_PROXY === 'true') {
+  app.set('trust proxy', 1);
+}
+
+// Cookie Secure solo si hay HTTPS (por defecto false para acceso HTTP directo)
+const cookieSecure = process.env.COOKIE_SECURE === 'true';
 
 // =======================
 // Middlewares básicos
@@ -60,9 +68,9 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: process.env.NODE_ENV === 'production', // Solo HTTPS en producción
-    httpOnly: true, // Prevenir acceso desde JavaScript
-    sameSite: 'strict', // Protección CSRF
+    secure: cookieSecure,
+    httpOnly: true,
+    sameSite: 'strict',
     maxAge: 24 * 60 * 60 * 1000 // 24 horas
   }
 }));
@@ -97,9 +105,7 @@ app.use(accessLogger);
 // =======================
 // Rutas
 // =======================
-app.use('/auth', loginLimiter, authRoutes);
-app.use('/auth/setup-mfa', mfaLimiter);
-app.use('/auth/verify-mfa', mfaLimiter);
+app.use('/auth', authRoutes);
 app.use('/politicas', politicasRoutes);
 app.use('/solicitudes', solicitudesRoutes);
 app.use('/admin', adminLimiter, adminRoutes);

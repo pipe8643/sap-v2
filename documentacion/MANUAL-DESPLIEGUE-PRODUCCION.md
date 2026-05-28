@@ -88,7 +88,16 @@ cd /opt/sap-inventario
 npm install --production
 ```
 
-### 5.3 Configurar variables de entorno
+### 5.3 Configurar archivos de conexión (obligatorio)
+
+Los archivos `config/db.js` y `config/security.js` no se suben al repositorio por seguridad. Debes crearlos en el servidor:
+
+```bash
+cp config/db.example.js config/db.js
+cp config/security.example.js config/security.js
+```
+
+### 5.4 Configurar variables de entorno
 ```bash
 cp env.example .env
 nano .env
@@ -103,9 +112,16 @@ DB_NAME=sap_inventario
 NODE_ENV=production
 PORT=3000
 SESSION_SECRET=tu_clave_secreta_muy_larga_y_segura
+
+# Si accedes por http://IP:3000 (sin SSL), debe ser false
+COOKIE_SECURE=false
+
+# Cuando uses Nginx + HTTPS, cambia a:
+# COOKIE_SECURE=true
+# TRUST_PROXY=true
 ```
 
-### 5.4 Crear estructura de directorios
+### 5.5 Crear estructura de directorios
 ```bash
 mkdir -p uploads/evidencias
 mkdir -p uploads/solicitudes
@@ -118,13 +134,63 @@ chmod 755 uploads/solicitudes
 
 ### 6.1 Importar estructura de base de datos
 ```bash
-mysql -u sap_user -p sap_inventario < database_schema.sql
+mysql -u sap_user -p sap_inventario < documentacion/database_schema.sql
 ```
+
+> **Nota:** El archivo `documentacion/database_schema.sql` contiene el esquema completo (tablas, índices y datos iniciales de roles, comisiones y sucursales). **No incluye un usuario para iniciar sesión en la aplicación.**
 
 ### 6.2 Verificar tablas creadas
 ```bash
 mysql -u sap_user -p -e "USE sap_inventario; SHOW TABLES;"
 ```
+
+### 6.3 Crear usuario administrador de la aplicación
+
+El esquema SQL crea roles y catálogos base, pero **no crea un usuario admin** para el login web. Debes crearlo desde el servidor:
+
+```bash
+cd /opt/sap-v2
+node scripts/check-admin.js
+```
+
+Resultado esperado:
+```text
+✅ Usuario admin creado exitosamente
+```
+
+Si el usuario ya existía:
+```text
+✅ Usuario admin ya existe
+```
+
+**Credenciales iniciales** (creadas por el script):
+
+| Campo | Valor |
+|-------|--------|
+| Usuario | `admin` |
+| Contraseña | `S3cur1ty2025` |
+| Email | `admin@example.com` |
+| Rol | Administrador |
+
+> **Importante:** Cambia la contraseña después del primer acceso. No uses estas credenciales en producción de forma permanente.
+
+**Primer acceso en el navegador:**
+
+1. Iniciar sesión con `admin` / `S3cur1ty2025`
+2. Configurar **MFA** (autenticador TOTP, p. ej. Google Authenticator)
+3. Aceptar las **políticas de uso**
+4. Cambiar la contraseña desde el panel de administración
+
+> **Si al verificar MFA aparece "Sesión expirada":** suele ocurrir al entrar por **HTTP** (`http://IP:3000`) con `COOKIE_SECURE` en `true` o sin definir (antes el código lo activaba solo por `NODE_ENV=production`). En `.env` pon `COOKIE_SECURE=false`, reinicia PM2 (`pm2 restart sap`) e intenta de nuevo. Cuando configures HTTPS, cambia a `COOKIE_SECURE=true` y `TRUST_PROXY=true`.
+
+**Si el script falla**, verifica que `.env` tenga las credenciales correctas de MySQL y que la conexión funcione:
+
+```bash
+mysql -u sap_user -p sap_inventario -e "SELECT id, nombre FROM rol;"
+node server.js
+```
+
+Debe mostrarse `✅ Conexión a base de datos establecida` antes de ejecutar `check-admin.js`.
 
 ## Paso 7: Configuración de Nginx (Proxy Reverso)
 
@@ -204,7 +270,7 @@ module.exports = {
     name: 'sap-inventario',
     script: 'server.js',
     instances: 1,
-    exec_mode: 'cluster',
+    exec_mode: 'fork',
     env: {
       NODE_ENV: 'production',
       PORT: 3000
@@ -226,7 +292,26 @@ pm2 save
 ### 9.3 Verificar estado
 ```bash
 pm2 status
-pm2 logs sap-inventario
+pm2 logs sap
+```
+
+Si aparece `errored` y el log solo muestra dotenv sin "Servidor iniciado exitosamente":
+
+```bash
+# 1. Comprobar archivos de config
+ls -la config/
+
+# 2. Crearlos si faltan
+cp config/db.example.js config/db.js
+cp config/security.example.js config/security.js
+
+# 3. Probar arranque directo (muestra el error real)
+node server.js
+
+# 4. Reiniciar PM2
+pm2 delete sap
+pm2 start ecosystem.config.js
+pm2 save
 ```
 
 ## Paso 10: Configuración de Firewall

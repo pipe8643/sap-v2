@@ -5,6 +5,7 @@ const db = require('../config/db');
 const speakeasy = require('speakeasy');
 const qrcode = require('qrcode');
 const { loginValidator, mfaValidator, sanitizeInput } = require('../validators/securityValidator');
+const { loginLimiter, mfaLimiter } = require('../config/security');
 
 // =======================
 // GET Login form
@@ -16,7 +17,7 @@ router.get('/login', (req, res) => {
 // =======================
 // POST Login
 // =======================
-router.post('/login', sanitizeInput, loginValidator, async (req, res) => {
+router.post('/login', loginLimiter, sanitizeInput, loginValidator, async (req, res) => {
   const { username, password } = req.body;
 
   // Verificar errores de validación
@@ -92,7 +93,7 @@ router.post('/login', sanitizeInput, loginValidator, async (req, res) => {
 // =======================
 // POST Setup MFA (primer código tras escanear QR)
 // =======================
-router.post('/setup-mfa', sanitizeInput, mfaValidator, async (req, res) => {
+router.post('/setup-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, res) => {
   const { token } = req.body;
   const userSession = req.session.user;
 
@@ -107,11 +108,18 @@ router.post('/setup-mfa', sanitizeInput, mfaValidator, async (req, res) => {
     const verified = speakeasy.totp.verify({
       secret: dbUser.mfa_secret,
       encoding: 'base32',
-      token
+      token,
+      window: 1
     });
 
     if (!verified) {
-      return res.render('mfa-setup', { qr: null, error: 'Código inválido, intenta de nuevo.' });
+      const otpauthUrl = speakeasy.otpauthURL({
+        secret: dbUser.mfa_secret,
+        encoding: 'base32',
+        label: `Sap COEEJ (${dbUser.username})`
+      });
+      const qr = await qrcode.toDataURL(otpauthUrl);
+      return res.render('mfa-setup', { qr, error: 'Código inválido, intenta de nuevo.' });
     }
 
     // Activar MFA en BD
@@ -141,7 +149,7 @@ router.post('/setup-mfa', sanitizeInput, mfaValidator, async (req, res) => {
 // =======================
 // POST Verify MFA (login recurrente)
 // =======================
-router.post('/verify-mfa', sanitizeInput, mfaValidator, async (req, res) => {
+router.post('/verify-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, res) => {
   const { token } = req.body;
   const userSession = req.session.user;
 
@@ -156,7 +164,8 @@ router.post('/verify-mfa', sanitizeInput, mfaValidator, async (req, res) => {
     const verified = speakeasy.totp.verify({
       secret: dbUser.mfa_secret,
       encoding: 'base32',
-      token
+      token,
+      window: 1
     });
 
     if (!verified) {
