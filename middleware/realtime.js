@@ -91,12 +91,12 @@ const setupSSE = (req, res) => {
   }
 
   // Configurar headers para SSE
+  // El flujo es de uso interno: no se habilita acceso desde otros orígenes.
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
     'Connection': 'keep-alive',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Cache-Control'
+    'X-Accel-Buffering': 'no'
   });
 
   // Enviar evento de conexión

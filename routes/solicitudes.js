@@ -5,6 +5,7 @@ const { requirePresidente, requireAdmin, requirePoliticas } = require("../middle
 const { uploadSolicitud, uploadEvidencia, uploadActaRevista } = require("../middleware/upload");
 const { paginationMiddleware, calculatePaginationInfo, generatePaginationUrls } = require('../middleware/pagination');
 const { ensureTipoRequerimientoColumn } = require("../helpers/solicitudesSchema");
+const { verificarCsrfMultipart } = require("../middleware/csrf");
 
 // =======================
 // Generar número inventario
@@ -238,6 +239,7 @@ router.get("/dashboard", requirePresidente, requirePoliticas, paginationMiddlewa
       pagination: req.pagination
     });
   } catch (err) {
+    console.error('Error en solicitudes.js:', err);
     res.status(500).send("Error cargando el dashboard");
   }
 });
@@ -288,6 +290,7 @@ router.post(
   "/eliminar",
   requirePresidente,
   uploadSolicitud.single("pdf_solicitud"),
+  verificarCsrfMultipart,
   async (req, res) => {
     try {
       await ensureTipoRequerimientoColumn();
@@ -318,6 +321,7 @@ router.post(
 
       res.redirect("/solicitudes/dashboard");
     } catch (err) {
+      console.error('Error en solicitudes.js:', err);
       res.status(500).send("Error al crear la solicitud");
     }
   }
@@ -330,6 +334,7 @@ router.post(
   "/actas-revista",
   requirePresidente,
   uploadActaRevista.single("pdf_acta"),
+  verificarCsrfMultipart,
   async (req, res) => {
     try {
       const mes = parseInt(req.body.mes, 10);
@@ -374,6 +379,7 @@ router.post(
         return res.redirect("/solicitudes/dashboard?tab=actas-revista&toast=acta-cargada");
       }
     } catch (err) {
+      console.error('Error en solicitudes.js:', err);
       res.redirect("/solicitudes/dashboard?tab=actas-revista&toast=acta-error&msg=No fue posible cargar el acta mensual");
     }
   }
@@ -400,6 +406,7 @@ router.get("/api/solicitudes-aprobadas", requirePresidente, async (req, res) => 
       solicitudesAprobadas: solicitudesAprobadas
     });
   } catch (err) {
+    console.error('Error en solicitudes.js:', err);
     res.status(500).json({
       success: false,
       message: "Error verificando solicitudes aprobadas"
@@ -427,6 +434,7 @@ router.get("/api/solicitudes-pendientes", requirePresidente, async (req, res) =>
       solicitudesPendientes: solicitudesPendientes
     });
   } catch (err) {
+    console.error('Error en solicitudes.js:', err);
     res.status(500).json({
       success: false,
       message: "Error verificando solicitudes pendientes"
@@ -463,6 +471,7 @@ router.get("/api/total-inventario", requirePresidente, async (req, res) => {
       total: totalInventario
     });
   } catch (err) {
+    console.error('Error en solicitudes.js:', err);
     res.status(500).json({
       success: false,
       message: "Error obteniendo total de inventario"
@@ -498,6 +507,7 @@ router.get("/api/solicitudes-rechazadas", requirePresidente, async (req, res) =>
       solicitudesRechazadas: solicitudesRechazadas
     });
   } catch (err) {
+    console.error('Error en solicitudes.js:', err);
     res.status(500).json({
       success: false,
       message: "Error verificando solicitudes rechazadas"
@@ -512,6 +522,7 @@ router.post(
   "/:id/evidencia",
   requirePresidente,
   uploadEvidencia.single("pdf_destruccion"),
+  verificarCsrfMultipart,
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -543,6 +554,7 @@ router.post(
 
       res.redirect("/solicitudes/dashboard");
     } catch (err) {
+      console.error('Error en solicitudes.js:', err);
       res.status(500).send("Error subiendo evidencia");
     }
   }

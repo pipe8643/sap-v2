@@ -32,11 +32,11 @@ const loginValidator = [
     .matches(/^[a-zA-Z0-9_]+$/)
     .withMessage('El usuario solo puede contener letras, números y guiones bajos'),
   
+  // En el login solo se comprueba que el valor sea razonable: exigir aquí la
+  // política de complejidad revelaría las reglas y bloquearía cuentas antiguas.
   body('password')
-    .isLength({ min: 6 })
-    .withMessage('La contraseña debe tener al menos 6 caracteres')
-    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
-    .withMessage('La contraseña debe contener al menos una mayúscula, una minúscula y un número')
+    .isLength({ min: 1, max: 128 })
+    .withMessage('Credenciales inválidas')
 ];
 
 // Validaciones de MFA

@@ -292,6 +292,7 @@ router.post('/:tabla', requireAdmin, async (req, res) => {
     const [result] = await db.query(query, params);
     res.redirect(`/catalogos/${tabla}`);
   } catch (err) {
+    console.error('Error en catalogos.js:', err);
     res.status(500).send('Error insertando en catálogo');
   }
 });
@@ -369,6 +370,7 @@ router.post('/:tabla/:id/editar', requireAdmin, async (req, res) => {
     await db.query(query, params);
     res.redirect(`/catalogos/${tabla}`);
   } catch (err) {
+    console.error('Error en catalogos.js:', err);
     res.status(500).send('Error actualizando catálogo');
   }
 });
@@ -399,6 +401,7 @@ router.delete('/:tabla/:id/eliminar', requireAdmin, async (req, res) => {
       res.status(404).json({ error: 'Registro no encontrado' });
     }
   } catch (err) {
+    console.error('Error en catalogos.js:', err);
     res.status(500).json({ error: 'Error eliminando del catálogo: ' + err.message });
   }
 });

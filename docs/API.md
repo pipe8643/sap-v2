@@ -1,5 +1,9 @@
 # Documentación de la API - Sistema SAP
 
+> Todas las peticiones que modifican datos (POST, PUT, DELETE) exigen el token
+> anti-CSRF: se envía en el campo `_csrf` del formulario o en la cabecera
+> `X-CSRF-Token`. El script `/js/csrf.js` lo adjunta automáticamente en el navegador.
+
 ## Autenticación
 
 ### POST /auth/login
@@ -25,8 +29,8 @@ Verifica código MFA en login.
 **Parámetros:**
 - `token` (string): Código de 6 dígitos del TOTP
 
-### GET /auth/logout
-Cierra la sesión del usuario.
+### POST /auth/logout
+Cierra la sesión del usuario. Solo por POST, para que no pueda dispararse desde otro sitio.
 
 ## Administración
 

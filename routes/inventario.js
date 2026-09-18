@@ -63,6 +63,7 @@ router.get("/", requireAdmin, async (req, res) => {
     const [rows] = await pool.query(query, params);
     res.json(rows);
   } catch (err) {
+    console.error('Error en inventario.js:', err);
     res.status(500).json({ error: "Error consultando inventario" });
   }
 });
@@ -143,6 +144,7 @@ router.put("/inventario/:tabla/:id", requireAdmin, async (req, res) => {
 
     res.json({ success: true, message: "Inventario actualizado con éxito" });
   } catch (err) {
+    console.error('Error en inventario.js:', err);
     res.status(500).json({ error: "Error interno del servidor" });
   }
 });
@@ -179,6 +181,7 @@ router.delete("/inventario/:tabla/:id", requireAdmin, async (req, res) => {
 
     res.json({ success: true, message: "Inventario eliminado con éxito" });
   } catch (err) {
+    console.error('Error en inventario.js:', err);
     res.status(500).json({ error: "Error interno del servidor" });
   }
 });

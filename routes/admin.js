@@ -2,12 +2,12 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const pool = require('../config/db'); // conexión mysql
-const upload = require('../middleware/upload');
 const { requireAdmin, requirePoliticas } = require("../middleware/auth");
 const { addInventarioLog } = require('../helpers/inventoryLog');
 const { paginationMiddleware, calculatePaginationInfo, generatePaginationUrls } = require('../middleware/pagination');
 const { buildTraceMetadata, addExcelTraceability, sanitizeDownloadFilename } = require('../helpers/downloadTraceability');
 const { ensureTipoRequerimientoColumn } = require('../helpers/solicitudesSchema');
+const { BCRYPT_ROUNDS, esPasswordFuerte } = require('../helpers/passwordPolicy');
 
 // =======================
 // Dashboard de administrador (con métricas + datos completos + inventarios)
@@ -526,6 +526,7 @@ router.get("/api/actas-revista", requireAdmin, async (req, res) => {
       actas
     });
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).json({
       success: false,
       message: "Error consultando actas"
@@ -616,6 +617,7 @@ router.get("/actas-revista/export", requireAdmin, async (req, res) => {
     await workbook.xlsx.write(res);
     res.end();
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send("Error exportando actas mensuales");
   }
 });
@@ -692,6 +694,7 @@ router.post("/inventario/:area/:id/traspasar", requireAdmin, async (req, res) =>
       `/admin/dashboard?msg=El ítem pasó de ${sucursalAnterior?.nombre || "desconocida"} a ${sucursalNueva?.nombre || "desconocida"}`
     );
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send("Error al realizar el traspaso");
   }
 });
@@ -744,6 +747,7 @@ router.get("/inventario/:id/editar", requireAdmin, async (req, res) => {
       responsables 
     });
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send("Error cargando ítem");
   }
 });
@@ -778,6 +782,7 @@ router.post("/inventario/:id/editar", requireAdmin, async (req, res) => {
 
     res.redirect("/admin/dashboard#inventario");
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send("Error actualizando ítem");
   }
 });
@@ -993,6 +998,7 @@ router.get('/export/:comisionId', requireAdmin, async (req, res) => {
     await workbook.xlsx.write(res);
     res.end();
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send('Error exportando inventario');
   }
 });
@@ -1001,28 +1007,75 @@ router.get('/export/:comisionId', requireAdmin, async (req, res) => {
 // =======================
 // CRUD de usuarios
 // =======================
-router.get('/users/create', async (req, res) => {
-  try {
-    const [roles] = await pool.query('SELECT * FROM rol');
-    const [sucursales] = await pool.query('SELECT * FROM sucursal');
-    const [comisiones] = await pool.query('SELECT * FROM comision');
+async function cargarCatalogosDeUsuario() {
+  const [roles] = await pool.query('SELECT id, nombre FROM rol');
+  const [sucursales] = await pool.query('SELECT id, nombre FROM sucursal');
+  const [comisiones] = await pool.query('SELECT id, nombre FROM comision');
+  return { roles, sucursales, comisiones };
+}
 
-    res.render('admin-create-user', { roles, sucursales, comisiones });
+router.get('/users/create', requireAdmin, async (req, res) => {
+  try {
+    const catalogos = await cargarCatalogosDeUsuario();
+    res.render('admin-create-user', { ...catalogos, error: null });
   } catch (err) {
+    console.error('Error cargando formulario de creación de usuario:', err);
     res.status(500).send('Error al cargar formulario de creación');
   }
 });
 
-router.post('/users/create', async (req, res) => {
-  const { username, email, password, rolId, comisionId, sucursalId } = req.body;
+router.post('/users/create', requireAdmin, async (req, res) => {
+  const username = String(req.body.username || '').trim();
+  const email = String(req.body.email || '').trim();
+  const password = String(req.body.password || '');
+  const rolId = parseInt(req.body.rolId, 10);
+  const comisionId = parseInt(req.body.comisionId, 10);
+  const sucursalId = parseInt(req.body.sucursalId, 10);
+
+  const responderError = async (mensaje) => {
+    const catalogos = await cargarCatalogosDeUsuario();
+    return res.status(400).render('admin-create-user', { ...catalogos, error: mensaje });
+  };
+
   try {
-    const hashedPassword = await bcrypt.hash(password, 10);
+    if (!/^[a-zA-Z0-9_]{3,50}$/.test(username)) {
+      return await responderError('El usuario debe tener entre 3 y 50 caracteres alfanuméricos o guion bajo.');
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) {
+      return await responderError('El correo electrónico no es válido.');
+    }
+
+    if (!esPasswordFuerte(password)) {
+      return await responderError(
+        'La contraseña debe tener al menos 12 caracteres e incluir mayúscula, minúscula, número y símbolo.'
+      );
+    }
+
+    // Los identificadores deben existir realmente: evita asignar roles o comisiones arbitrarias.
+    const [[rol]] = await pool.query('SELECT id FROM rol WHERE id = ?', [rolId]);
+    const [[comision]] = await pool.query('SELECT id FROM comision WHERE id = ?', [comisionId]);
+    const [[sucursal]] = await pool.query('SELECT id FROM sucursal WHERE id = ?', [sucursalId]);
+
+    if (!rol || !comision || !sucursal) {
+      return await responderError('Rol, comisión o sucursal inválidos.');
+    }
+
+    const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
     await pool.query(
       'INSERT INTO usuario (username, email, password, rol_id, comision_id, sucursal_id) VALUES (?, ?, ?, ?, ?, ?)',
-      [username, email, hashedPassword, rolId, comisionId, sucursalId]
+      [username, email, hashedPassword, rol.id, comision.id, sucursal.id]
+    );
+
+    console.info(
+      `Usuario creado: ${username} (rol ${rol.id}) por admin ${req.session.user?.username} desde ${req.ip}`
     );
     res.redirect('/admin/users');
   } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return responderError('El usuario o el correo ya existen.').catch(() => res.status(400).send('Datos duplicados'));
+    }
+    console.error('Error creando usuario:', err);
     res.status(500).send('Error al crear usuario');
   }
 });
@@ -1039,6 +1092,7 @@ router.get('/users', requireAdmin, async (req, res) => {
 
     res.render('admin-users', { users });
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send('Error listando usuarios');
   }
 });
@@ -1055,6 +1109,7 @@ router.get('/users/edit/:id', requireAdmin, async (req, res) => {
 
     res.render('admin-edit-user', { user, roles, sucursales, comisiones });
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send('Error cargando usuario');
   }
 });
@@ -1071,6 +1126,7 @@ router.post('/users/edit/:id', requireAdmin, async (req, res) => {
 
     res.redirect('/admin/users');
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send('Error editando usuario');
   }
 });
@@ -1081,6 +1137,7 @@ router.post('/users/delete/:id', requireAdmin, async (req, res) => {
     await pool.query('DELETE FROM usuario WHERE id = ?', [id]);
     res.redirect('/admin/users');
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send('Error eliminando usuario');
   }
 });
@@ -1257,6 +1314,7 @@ router.post("/solicitudes/:id/rechazar", requireAdmin, async (req, res) => {
     // Solicitud rechazada exitosamente
     res.redirect("/admin/dashboard?tab=solicitudes&solicitudMsg=rechazada");
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send("Error rechazando solicitud");
   }
 });
@@ -1398,6 +1456,7 @@ router.post('/items/:id/restaurar/:comisionId', requireAdmin, async (req, res) =
     await pool.query(query, [id]);
     return res.redirect('/admin/solicitudes');
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send('Error al restaurar ítem');
   }
 });
@@ -1469,6 +1528,7 @@ router.get("/logs", requireAdmin, paginationMiddleware, async (req, res) => {
       pagination: req.pagination
     });
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send("Error consultando logs de acceso");
   }
 });
@@ -1515,6 +1575,7 @@ router.get("/inventario/logs", requireAdmin, paginationMiddleware, async (req, r
       pagination: req.pagination
     });
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send("Error cargando logs");
   }
 });
@@ -1574,6 +1635,7 @@ router.post("/items-nuevos/:id/aprobar", requireAdmin, async (req, res) => {
     // Solicitud de ítem aprobada exitosamente
     res.redirect("/admin/dashboard");
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send("Error aprobando solicitud de ítem");
   }
 });
@@ -1645,6 +1707,7 @@ router.post("/items-nuevos/:id/rechazar", requireAdmin, async (req, res) => {
     // Solicitud de ítem rechazada exitosamente
     res.redirect("/admin/dashboard");
   } catch (err) {
+    console.error('Error en admin.js:', err);
     res.status(500).send("Error rechazando solicitud de ítem");
   }
 });

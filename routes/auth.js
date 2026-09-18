@@ -6,6 +6,91 @@ const speakeasy = require('speakeasy');
 const qrcode = require('qrcode');
 const { loginValidator, mfaValidator, sanitizeInput } = require('../validators/securityValidator');
 const { loginLimiter, mfaLimiter } = require('../config/security');
+const { rotarTokenCsrf } = require('../middleware/csrf');
+const { ensureAuthColumns } = require('../helpers/authSchema');
+const { cifrarSecreto, descifrarSecreto, estaCifrado, hayClave } = require('../helpers/mfaSecret');
+const { BCRYPT_ROUNDS } = require('../helpers/passwordPolicy');
+
+// Mensaje único para cualquier fallo de credenciales: no revela si el usuario existe.
+const ERROR_CREDENCIALES = 'Usuario o contraseña incorrectos';
+
+const MAX_INTENTOS_FALLIDOS = parseInt(process.env.MAX_LOGIN_ATTEMPTS, 10) || 5;
+const MINUTOS_BLOQUEO = parseInt(process.env.LOGIN_LOCK_MINUTES, 10) || 15;
+
+// Hash descartable para gastar el mismo tiempo cuando el usuario no existe.
+const HASH_SENUELO = '$2b$12$C6UzMDM.H6dfI/f/IKcEe.eTaDSZjVBXfmwuMWIqLFBFMwzYKKl3W';
+
+let columnasAuthDisponibles = null;
+
+async function asegurarColumnasAuth() {
+  if (columnasAuthDisponibles !== null) {
+    return columnasAuthDisponibles;
+  }
+  try {
+    await ensureAuthColumns();
+    columnasAuthDisponibles = true;
+  } catch (err) {
+    console.error('⚠️  No se pudieron preparar las columnas de control de acceso:', err.message);
+    console.error('⚠️  El bloqueo por intentos fallidos y el anti-replay de MFA quedan desactivados.');
+    columnasAuthDisponibles = false;
+  }
+  return columnasAuthDisponibles;
+}
+
+// Regenera el identificador de sesión (evita fijación de sesión) conservando los
+// datos que ya se habían guardado y emitiendo un token CSRF nuevo.
+function regenerarSesion(req, res) {
+  return new Promise((resolve, reject) => {
+    const datosPrevios = { user: req.session.user, isAuthenticated: req.session.isAuthenticated };
+    req.session.regenerate((err) => {
+      if (err) return reject(err);
+      if (datosPrevios.user) req.session.user = datosPrevios.user;
+      if (datosPrevios.isAuthenticated) req.session.isAuthenticated = datosPrevios.isAuthenticated;
+      rotarTokenCsrf(req, res);
+      resolve();
+    });
+  });
+}
+
+async function registrarFalloDeLogin(userId) {
+  if (!(await asegurarColumnasAuth())) return;
+
+  await db.execute(
+    `UPDATE usuario
+     SET failed_login_attempts = failed_login_attempts + 1,
+         locked_until = CASE WHEN failed_login_attempts + 1 >= ?
+                             THEN DATE_ADD(NOW(), INTERVAL ? MINUTE)
+                             ELSE locked_until END
+     WHERE id = ?`,
+    [MAX_INTENTOS_FALLIDOS, MINUTOS_BLOQUEO, userId]
+  );
+}
+
+async function limpiarFallosDeLogin(userId) {
+  if (!(await asegurarColumnasAuth())) return;
+  await db.execute(
+    'UPDATE usuario SET failed_login_attempts = 0, locked_until = NULL WHERE id = ?',
+    [userId]
+  );
+}
+
+function estaBloqueado(user) {
+  return user.locked_until && new Date(user.locked_until) > new Date();
+}
+
+// Devuelve el secreto en claro y lo migra a formato cifrado si aún estaba en texto plano.
+async function obtenerSecretoMfa(dbUser) {
+  const secreto = descifrarSecreto(dbUser.mfa_secret);
+
+  if (hayClave() && !estaCifrado(dbUser.mfa_secret)) {
+    await db.execute('UPDATE usuario SET mfa_secret = ? WHERE id = ?', [
+      cifrarSecreto(secreto),
+      dbUser.id
+    ]);
+  }
+
+  return secreto;
+}
 
 // =======================
 // GET Login form
@@ -23,12 +108,12 @@ router.post('/login', loginLimiter, sanitizeInput, loginValidator, async (req, r
   // Verificar errores de validación
   const errors = require('express-validator').validationResult(req);
   if (!errors.isEmpty()) {
-    return res.render('login', { 
-      error: 'Datos de entrada inválidos: ' + errors.array().map(e => e.msg).join(', ')
-    });
+    return res.status(400).render('login', { error: ERROR_CREDENCIALES });
   }
 
   try {
+    await asegurarColumnasAuth();
+
     const [rows] = await db.execute(
       `SELECT u.*, 
               r.nombre AS rol_nombre, 
@@ -43,16 +128,31 @@ router.post('/login', loginLimiter, sanitizeInput, loginValidator, async (req, r
     );
 
     if (rows.length === 0) {
-      return res.render('login', { error: 'Usuario no encontrado' });
+      // Se compara contra un hash señuelo para que el tiempo de respuesta no
+      // delate si el usuario existe.
+      await bcrypt.compare(password, HASH_SENUELO);
+      console.warn(`Login fallido (usuario inexistente) desde ${req.ip}`);
+      return res.status(401).render('login', { error: ERROR_CREDENCIALES });
     }
 
     const user = rows[0];
 
-    // Verificar password
+    if (estaBloqueado(user)) {
+      console.warn(`Login rechazado: cuenta ${user.username} bloqueada temporalmente (IP ${req.ip})`);
+      return res.status(401).render('login', { error: ERROR_CREDENCIALES });
+    }
+
     const validPassword = await bcrypt.compare(password, user.password);
     if (!validPassword) {
-      return res.render('login', { error: 'Contraseña incorrecta' });
+      await registrarFalloDeLogin(user.id);
+      console.warn(`Login fallido para ${user.username} desde ${req.ip}`);
+      return res.status(401).render('login', { error: ERROR_CREDENCIALES });
     }
+
+    await limpiarFallosDeLogin(user.id);
+
+    // Sesión nueva en cuanto se acredita la contraseña.
+    await regenerarSesion(req, res);
 
     // Guardar datos en sesión
     req.session.user = {
@@ -75,17 +175,16 @@ router.post('/login', loginLimiter, sanitizeInput, loginValidator, async (req, r
 
       await db.execute(
         'UPDATE usuario SET mfa_secret = ? WHERE id = ?',
-        [secret.base32, user.id]
+        [cifrarSecreto(secret.base32), user.id]
       );
 
-      qrcode.toDataURL(secret.otpauth_url, (err, data_url) => {
-        if (err) return res.status(500).send('Error generando QR');
-        return res.render('mfa-setup', { qr: data_url, error: null });
-      });
-    } else {
-      return res.render('mfa', { error: null });
+      const qr = await qrcode.toDataURL(secret.otpauth_url);
+      return res.render('mfa-setup', { qr, error: null });
     }
+
+    return res.render('mfa', { error: null });
   } catch (err) {
+    console.error('Error en login:', err);
     res.status(500).send('Error al iniciar sesión');
   }
 });
@@ -104,9 +203,12 @@ router.post('/setup-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, r
       userSession.id
     ]);
     const dbUser = rows[0];
+    if (!dbUser) return res.status(401).send('Sesión expirada');
+
+    const secreto = await obtenerSecretoMfa(dbUser);
 
     const verified = speakeasy.totp.verify({
-      secret: dbUser.mfa_secret,
+      secret: secreto,
       encoding: 'base32',
       token,
       window: 1
@@ -114,17 +216,23 @@ router.post('/setup-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, r
 
     if (!verified) {
       const otpauthUrl = speakeasy.otpauthURL({
-        secret: dbUser.mfa_secret,
+        secret: secreto,
         encoding: 'base32',
         label: `Sap COEEJ (${dbUser.username})`
       });
       const qr = await qrcode.toDataURL(otpauthUrl);
-      return res.render('mfa-setup', { qr, error: 'Código inválido, intenta de nuevo.' });
+      console.warn(`Alta de MFA fallida para ${dbUser.username} desde ${req.ip}`);
+      return res.status(401).render('mfa-setup', { qr, error: 'Código inválido, intenta de nuevo.' });
     }
 
     // Activar MFA en BD
     await db.execute('UPDATE usuario SET mfa_enabled = 1 WHERE id = ?', [dbUser.id]);
+    if (await asegurarColumnasAuth()) {
+      await db.execute('UPDATE usuario SET mfa_last_token = ? WHERE id = ?', [token, dbUser.id]);
+    }
 
+    // Segunda regeneración: la sesión pasa a estar plenamente autenticada.
+    await regenerarSesion(req, res);
     req.session.isAuthenticated = true;
     req.session.user.acepto_politicas = Number(dbUser.acepto_politicas) === 1 ? 1 : 0;
 
@@ -142,6 +250,7 @@ router.post('/setup-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, r
       return res.redirect('/auth/login');
     }
   } catch (err) {
+    console.error('Error configurando MFA:', err);
     res.status(500).send('Error configurando MFA');
   }
 });
@@ -160,18 +269,33 @@ router.post('/verify-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, 
       userSession.id
     ]);
     const dbUser = rows[0];
+    if (!dbUser) return res.status(401).send('Sesión expirada');
+
+    const secreto = await obtenerSecretoMfa(dbUser);
+
+    // Un código TOTP sigue siendo válido durante su ventana: no se acepta dos veces.
+    if (dbUser.mfa_last_token && dbUser.mfa_last_token === token) {
+      console.warn(`Código MFA reutilizado para ${dbUser.username} desde ${req.ip}`);
+      return res.status(401).render('mfa', { error: 'Código MFA ya utilizado, espera el siguiente' });
+    }
 
     const verified = speakeasy.totp.verify({
-      secret: dbUser.mfa_secret,
+      secret: secreto,
       encoding: 'base32',
       token,
       window: 1
     });
 
     if (!verified) {
-      return res.render('mfa', { error: 'Código MFA inválido' });
+      console.warn(`Código MFA inválido para ${dbUser.username} desde ${req.ip}`);
+      return res.status(401).render('mfa', { error: 'Código MFA inválido' });
     }
 
+    if (await asegurarColumnasAuth()) {
+      await db.execute('UPDATE usuario SET mfa_last_token = ? WHERE id = ?', [token, dbUser.id]);
+    }
+
+    await regenerarSesion(req, res);
     req.session.isAuthenticated = true;
     req.session.user.acepto_politicas = Number(dbUser.acepto_politicas) === 1 ? 1 : 0;
 
@@ -189,6 +313,7 @@ router.post('/verify-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, 
       return res.redirect('/auth/login');
     }
   } catch (err) {
+    console.error('Error verificando MFA:', err);
     res.status(500).send('Error verificando MFA');
   }
 });
@@ -197,27 +322,28 @@ router.post('/verify-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, 
 // =======================
 // Logout
 // =======================
-// Cerrar sesión
-router.get('/logout', async (req, res) => {
+// Solo por POST: un GET puede dispararse desde cualquier sitio y cerrar la sesión.
+router.post('/logout', async (req, res) => {
   try {
-    if (req.session) {
-      if (req.session.user && req.session.user.id) {
-        const userId = req.session.user.id;
-
-        // ✅ Aquí actualizamos acepto_politicas a 0
-        await db.query('UPDATE usuario SET acepto_politicas = 0 WHERE id = ?', [userId]);
-      }
-
-      req.session.destroy((err) => {
-        if (err) {
-          }
-        res.clearCookie('connect.sid');
-        res.redirect('/login');
-      });
-    } else {
-      res.redirect('/login');
+    if (!req.session) {
+      return res.redirect('/auth/login');
     }
+
+    const userId = req.session.user?.id;
+    if (userId) {
+      // Las políticas se vuelven a aceptar en cada inicio de sesión.
+      await db.query('UPDATE usuario SET acepto_politicas = 0 WHERE id = ?', [userId]);
+    }
+
+    req.session.destroy((err) => {
+      if (err) {
+        console.error('Error destruyendo la sesión:', err);
+      }
+      res.clearCookie(process.env.SESSION_COOKIE_NAME || 'sap.sid');
+      res.redirect('/auth/login');
+    });
   } catch (err) {
+    console.error('Error al cerrar sesión:', err);
     res.status(500).send("Error al cerrar sesión");
   }
 });

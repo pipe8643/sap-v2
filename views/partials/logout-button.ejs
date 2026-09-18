@@ -1,8 +1,11 @@
 <!-- Botón de cerrar sesión fijo en la parte superior derecha -->
 <div class="logout-fixed-btn">
-  <a href="/auth/logout" class="btn btn-outline-danger btn-sm" title="Cerrar sesión">
-    <i class="bi bi-box-arrow-right"></i> Cerrar sesión
-  </a>
+  <form action="/auth/logout" method="POST" class="m-0">
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+    <button type="submit" class="btn btn-outline-danger btn-sm" title="Cerrar sesión">
+      <i class="bi bi-box-arrow-right"></i> Cerrar sesión
+    </button>
+  </form>
 </div>
 
 <style>

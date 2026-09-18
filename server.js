@@ -2,14 +2,11 @@ const express = require('express');
 const session = require('express-session');
 const path = require('path');
 
-// Cargar configuración de prueba si no existe .env
-if (require('fs').existsSync('.env')) {
-  require('dotenv').config({ debug: false });
-} else {
-  require('./config-test.js');
-}
+require('dotenv').config({ debug: false });
+
 const { requireAuth } = require('./middleware/auth');
 const { realtimeMiddleware, setupSSE } = require('./middleware/realtime');
+const { csrfProtection } = require('./middleware/csrf');
 const authRoutes = require('./routes/auth');
 const solicitudesRoutes = require('./routes/solicitudes');
 const adminRoutes = require('./routes/admin');
@@ -18,7 +15,21 @@ const inventarioRoutes = require("./routes/inventario");
 const politicasRoutes = require("./routes/politicas");
 const downloadsRoutes = require("./routes/downloads");
 const accessLogger = require("./middleware/accessLogger");
-const { generalLimiter, adminLimiter, securityHeaders } = require('./config/security');
+const MySQLSessionStore = require('./config/sessionStore');
+const { jsonParaVista } = require('./helpers/jsonParaVista');
+const { getTableByComisionId } = require('./helpers/inventoryLog');
+const { generalLimiter, pollingLimiter, adminLimiter, esRutaDePolling, securityHeaders } = require('./config/security');
+
+// =======================
+// Configuración obligatoria
+// =======================
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+  console.error('❌ Falta SESSION_SECRET (mínimo 32 caracteres) en las variables de entorno.');
+  console.error('💡 Genera uno con: node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'base64url\'))"');
+  process.exit(1);
+}
+
+const esProduccion = process.env.NODE_ENV === 'production';
 
 const app = express();
 
@@ -27,14 +38,15 @@ if (process.env.TRUST_PROXY === 'true') {
   app.set('trust proxy', 1);
 }
 
-// Cookie Secure solo si hay HTTPS (por defecto false para acceso HTTP directo)
-const cookieSecure = process.env.COOKIE_SECURE === 'true';
+// Cookie Secure obligatoria en producción; configurable para acceso HTTP directo.
+const cookieSecure = esProduccion || process.env.COOKIE_SECURE === 'true';
+const sessionMaxAgeMs = (parseInt(process.env.SESSION_MAX_AGE_MINUTES, 10) || 480) * 60 * 1000;
 
 // =======================
 // Middlewares básicos
 // =======================
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.use(express.urlencoded({ extended: true, limit: '200kb' }));
+app.use(express.json({ limit: '200kb' }));
 
 // =======================
 // Middleware de tiempo real
@@ -46,34 +58,42 @@ app.use(realtimeMiddleware);
 // =======================
 app.use(securityHeaders);
 
-// Aplicar rate limiting general, pero excluir rutas de polling y dashboards
-// Las rutas de API de polling se excluyen en la configuración de security.js
+// =======================
+// Archivos estáticos
+// =======================
+// Se sirven antes de la sesión y del rate limiting: no necesitan identidad y así
+// no generan sesiones ni consumen cupo de peticiones.
+// Los PDF de uploads/ NO se publican como estáticos: se entregan por /descargas,
+// que valida sesión, propiedad del documento y añade trazabilidad.
+app.use('/public', express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Las rutas de polling tienen su propio límite, más holgado, en vez de quedar exentas.
 app.use((req, res, next) => {
-  // Excluir rutas de polling, APIs y dashboards del rate limiting general
-  if (req.path.startsWith('/solicitudes/api/') || 
-      req.path.startsWith('/api/realtime/') ||
-      req.path.startsWith('/api/dashboard/') ||
-      req.path.startsWith('/solicitudes/dashboard') ||
-      req.path.startsWith('/presidente/dashboard') ||
-      req.path.startsWith('/admin/dashboard')) {
-    return next();
+  if (esRutaDePolling(req.path)) {
+    return pollingLimiter(req, res, next);
   }
-  // Aplicar rate limiting para otras rutas
   return generalLimiter(req, res, next);
 });
 
 // ⚠️ Sesión SIEMPRE antes de montar rutas
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'mi_secreto_super_seguro_y_largo_para_el_sistema_sap_2024',
+  name: process.env.SESSION_COOKIE_NAME || 'sap.sid',
+  store: new MySQLSessionStore(),
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
+  rolling: true,
   cookie: {
     secure: cookieSecure,
     httpOnly: true,
     sameSite: 'strict',
-    maxAge: 24 * 60 * 60 * 1000 // 24 horas
+    maxAge: sessionMaxAgeMs
   }
 }));
+
+// Token anti-CSRF disponible en todas las vistas y exigido en métodos de escritura.
+app.use(csrfProtection);
 
 // =======================
 // Motor de vistas (EJS)
@@ -81,17 +101,14 @@ app.use(session({
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// =======================
-// Archivos estáticos
-// =======================
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-app.use('/public', express.static(path.join(__dirname, 'public')));
+// Serializador seguro para incrustar datos en bloques <script> de las vistas.
+app.locals.jsonParaVista = jsonParaVista;
 
 // =======================
 // Middleware global de seguridad
 // =======================
 app.use((req, res, next) => {
-  if (req.path.startsWith("/auth") || req.path.startsWith("/public") || req.path.startsWith("/uploads")) {
+  if (req.path.startsWith("/auth") || req.path.startsWith("/public")) {
     return next();
   }
   return requireAuth(req, res, next);
@@ -124,13 +141,18 @@ app.get('/api/dashboard/metrics', requireAuth, async (req, res) => {
   try {
     const pool = require('./config/db');
     const user = req.session.user;
-    
-    // Obtener métricas básicas
+
+    // El nombre de tabla proviene de una lista blanca, nunca de datos de la petición.
+    const tablaInventario = getTableByComisionId(user.comision_id);
+    if (!tablaInventario) {
+      return res.status(400).json({ success: false, error: 'Comisión no válida' });
+    }
+
     const [inventarioCount] = await pool.query(
-      `SELECT COUNT(*) AS total FROM ${user.comision} WHERE sucursal_id = ? AND activo = 1`,
+      `SELECT COUNT(*) AS total FROM \`${tablaInventario}\` WHERE sucursal_id = ? AND activo = 1`,
       [user.sucursal_id]
     );
-    
+
     const [solicitudesCount] = await pool.query(
       `SELECT 
         COUNT(CASE WHEN estado = 'pendiente' THEN 1 END) AS pendientes,
@@ -139,7 +161,7 @@ app.get('/api/dashboard/metrics', requireAuth, async (req, res) => {
        FROM solicitudes WHERE user_id = ?`,
       [user.id]
     );
-    
+
     res.json({
       success: true,
       totalInventario: inventarioCount[0].total,
@@ -152,8 +174,6 @@ app.get('/api/dashboard/metrics', requireAuth, async (req, res) => {
     res.status(500).json({ success: false, error: 'Error interno' });
   }
 });
-
-app.use(express.static(path.join(__dirname, "public")));
 
 // Página de inicio
 app.get('/', requireAuth, (req, res) => {
@@ -173,23 +193,47 @@ app.get('/', requireAuth, (req, res) => {
   }
 });
 
+// =======================
+// Recurso no encontrado
+// =======================
+app.use((req, res) => {
+  if (req.accepts(['html', 'json']) === 'json') {
+    return res.status(404).json({ error: 'Recurso no encontrado' });
+  }
+  return res.status(404).send('Recurso no encontrado');
+});
+
 //============================
-// Manejador de Errores Multer
+// Manejador central de errores
 //============================
 app.use((err, req, res, next) => {
-  if (err && err.message && err.message.includes("File too large")) {
+  const mensaje = err?.message || '';
+
+  if (mensaje.includes('File too large')) {
     if (req.path === "/solicitudes/actas-revista" || req.path === "/presidente/actas-revista") {
       return res.redirect("/solicitudes/dashboard?tab=actas-revista&toast=acta-error&msg=El PDF excede el tamaño permitido (10MB)");
     }
     return res.status(400).send("El PDF excede el tamaño permitido (10MB).");
   }
-  if (err && err.message && err.message.includes("Solo se permiten archivos PDF")) {
+
+  if (mensaje.includes("Solo se permiten archivos PDF")) {
     if (req.path === "/solicitudes/actas-revista" || req.path === "/presidente/actas-revista") {
       return res.redirect("/solicitudes/dashboard?tab=actas-revista&toast=acta-error&msg=Formato inválido: solo PDF");
     }
     return res.status(400).send("Formato inválido: solo PDF.");
   }
-  next(err);
+
+  // Todo lo demás se registra con contexto, pero el cliente solo recibe un mensaje genérico.
+  console.error(`Error no controlado en ${req.method} ${req.originalUrl}:`, err);
+
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  if (req.accepts(['html', 'json']) === 'json') {
+    return res.status(500).json({ error: 'Error interno del servidor' });
+  }
+  return res.status(500).send('Error interno del servidor');
 });
 
 // =======================
@@ -202,13 +246,15 @@ app.listen(PORT, HOST, () => {
   console.log('='.repeat(50));
   console.log(`🚀 Servidor iniciado exitosamente`);
   console.log(`📡 Escuchando en: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
-  console.log(`🌍 Accesible desde: http://localhost:${PORT}`);
   if (HOST === '0.0.0.0') {
     console.log(`🌐 Accesible desde red: http://[tu-ip]:${PORT}`);
   }
   console.log(`📊 Entorno: ${process.env.NODE_ENV || 'development'}`);
+  if (!process.env.MFA_ENCRYPTION_KEY) {
+    console.warn('⚠️  MFA_ENCRYPTION_KEY no definida: los secretos TOTP se guardarán sin cifrar.');
+  }
   console.log('='.repeat(50));
-  
+
   // Verificar conexión a base de datos
   const pool = require('./config/db');
   pool.getConnection()

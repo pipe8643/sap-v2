@@ -18,8 +18,8 @@ router.post("/aceptar", async (req, res) => {
       req.session.user.id
     ]);
 
+    // La sesión ya viene autenticada desde el MFA: aquí no se elevan privilegios.
     req.session.user.acepto_politicas = 1;
-    req.session.isAuthenticated = true; // ✅ Marcar como autenticado
 
     // ✅ Redirigir al dashboard según rol
     const rolId = Number(req.session.user.rol_id);

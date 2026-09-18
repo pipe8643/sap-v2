@@ -30,20 +30,26 @@ Sistema de Administración de Inventario desarrollado en Node.js con Express, di
 ```
 sap/
 ├── config/
-│   └── db.js                 # Configuración de base de datos
+│   ├── db.js                 # Configuración de base de datos
+│   ├── security.js           # Rate limiting, cabeceras y CORS
+│   └── sessionStore.js       # Almacén de sesiones en MySQL
+├── db/                       # Esquema y migraciones SQL
 ├── helpers/
-│   └── inventoryLog.js       # Funciones auxiliares para logs
+│   ├── authSchema.js         # Columnas de control de acceso
+│   ├── inventoryLog.js       # Funciones auxiliares para logs
+│   ├── jsonParaVista.js      # Serialización segura para <script>
+│   ├── mfaSecret.js          # Cifrado del secreto TOTP
+│   └── passwordPolicy.js     # Política de contraseñas
 ├── middleware/
 │   ├── accessLogger.js       # Middleware de logs de acceso
 │   ├── auth.js              # Middleware de autenticación
+│   ├── csrf.js              # Protección anti-CSRF
 │   └── upload.js            # Configuración de multer
-├── models/
-│   └── userModel.js         # Modelo de usuario (vacío)
 ├── routes/
 │   ├── admin.js             # Rutas de administración
 │   ├── auth.js              # Rutas de autenticación
 │   ├── catalogos.js         # Rutas de catálogos
-│   ├── comision.js          # Rutas de comisiones
+│   ├── downloads.js         # Descarga trazada de PDFs
 │   ├── inventario.js        # Rutas de inventario
 │   ├── politicas.js         # Rutas de políticas
 │   └── solicitudes.js       # Rutas de solicitudes

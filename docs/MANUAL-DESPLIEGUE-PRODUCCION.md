@@ -134,10 +134,10 @@ chmod 755 uploads/solicitudes
 
 ### 6.1 Importar estructura de base de datos
 ```bash
-mysql -u sap_user -p sap_inventario < documentacion/database_schema.sql
+mysql -u sap_user -p sap_inventario < db/database_schema.sql
 ```
 
-> **Nota:** El archivo `documentacion/database_schema.sql` contiene el esquema completo (tablas, índices y datos iniciales de roles, comisiones y sucursales). **No incluye un usuario para iniciar sesión en la aplicación.**
+> **Nota:** El archivo `db/database_schema.sql` contiene el esquema completo (tablas, índices y datos iniciales de roles, comisiones y sucursales). **No incluye un usuario para iniciar sesión en la aplicación.**
 
 ### 6.2 Verificar tablas creadas
 ```bash

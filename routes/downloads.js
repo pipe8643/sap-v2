@@ -122,6 +122,7 @@ router.get("/pdf/:kind/:id", requireAuth, async (req, res) => {
     );
     return res.send(tracedPdf);
   } catch (err) {
+    console.error('Error en downloads.js:', err);
     return res.status(500).send("Error preparando descarga segura");
   }
 });

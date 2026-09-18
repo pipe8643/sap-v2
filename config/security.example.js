@@ -2,6 +2,18 @@
 
 const rateLimit = require('express-rate-limit');
 
+// El rate limiting solo se desactiva con una variable explícita, nunca por NODE_ENV:
+// así un despliegue que olvide NODE_ENV=production sigue protegido.
+const rateLimitDesactivado = process.env.DISABLE_RATE_LIMIT === 'true';
+
+const RUTAS_DE_POLLING = [
+  '/solicitudes/api/',
+  '/api/realtime/',
+  '/api/dashboard/'
+];
+
+const esRutaDePolling = (ruta) => RUTAS_DE_POLLING.some((prefijo) => ruta.startsWith(prefijo));
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
@@ -10,7 +22,7 @@ const loginLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  skip: () => (process.env.NODE_ENV === 'development')
+  skip: () => rateLimitDesactivado
 });
 
 const generalLimiter = rateLimit({
@@ -21,17 +33,19 @@ const generalLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => {
-    if (process.env.NODE_ENV === 'development') {
-      return true;
-    }
-    return req.path.startsWith('/solicitudes/api/') ||
-           req.path.startsWith('/api/realtime/') ||
-           req.path.startsWith('/api/dashboard/') ||
-           req.path.startsWith('/solicitudes/dashboard') ||
-           req.path.startsWith('/presidente/dashboard') ||
-           req.path.startsWith('/admin/dashboard');
-  }
+  skip: () => rateLimitDesactivado
+});
+
+// Los dashboards consultan estas rutas cada pocos segundos: límite alto, pero límite.
+const pollingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3000,
+  message: {
+    error: 'Demasiadas consultas de actualización, espera un momento'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => rateLimitDesactivado
 });
 
 const adminLimiter = rateLimit({
@@ -42,7 +56,7 @@ const adminLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  skip: () => (process.env.NODE_ENV === 'development')
+  skip: () => rateLimitDesactivado
 });
 
 const mfaLimiter = rateLimit({
@@ -58,20 +72,27 @@ const mfaLimiter = rateLimit({
 const securityHeaders = (req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
 
   if (process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   }
 
+  // 'unsafe-inline' sigue siendo necesario mientras las vistas tengan scripts y
+  // estilos embebidos; sustituirlo por nonces requiere extraerlos a archivos.
   res.setHeader('Content-Security-Policy',
     "default-src 'self'; " +
     "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
     "img-src 'self' data:; " +
     "font-src 'self' https://cdn.jsdelivr.net; " +
-    "connect-src 'self' https://cdn.jsdelivr.net; " +
+    "connect-src 'self'; " +
+    "object-src 'none'; " +
+    "base-uri 'self'; " +
+    "form-action 'self'; " +
     "frame-ancestors 'none';"
   );
 
@@ -81,19 +102,15 @@ const securityHeaders = (req, res, next) => {
 
 const corsOptions = {
   origin: function (origin, callback) {
-    if (process.env.NODE_ENV === 'development') {
+    const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((valor) => valor.trim())
+      .filter(Boolean);
+
+    if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-
-    const allowedOrigins = process.env.ALLOWED_ORIGINS ?
-      process.env.ALLOWED_ORIGINS.split(',') :
-      ['https://tu-dominio.com'];
-
-    if (!origin || allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      callback(new Error('No permitido por CORS'));
-    }
+    return callback(new Error('No permitido por CORS'));
   },
   credentials: true
 };
@@ -101,8 +118,10 @@ const corsOptions = {
 module.exports = {
   loginLimiter,
   generalLimiter,
+  pollingLimiter,
   adminLimiter,
   mfaLimiter,
+  esRutaDePolling,
   securityHeaders,
   corsOptions
 };
