@@ -4,9 +4,10 @@ Revisión del código de la aplicación (Express 5 + EJS + MySQL) sobre la rama 
 Incluye los hallazgos, la corrección aplicada y lo que queda pendiente de hacer en el
 servidor de despliegue.
 
-No se pudo ejecutar `npm audit` ni arrancar la aplicación durante la auditoría: la
-máquina donde se revisó no tiene Node.js instalado. Esa verificación queda pendiente
-(ver A03 y "Pendientes").
+Las correcciones se verificaron con Node v24.21.0 y MySQL 8.4 en local: los 42
+archivos JavaScript y las 21 plantillas EJS compilan, el servidor arranca y conecta
+con la base de datos, y las pruebas de humo confirman el comportamiento esperado (ver
+"Verificación").
 
 ---
 
@@ -122,15 +123,25 @@ También se reforzaron las cabeceras: se añadieron `base-uri`, `form-action`,
 
 ## A03 — Software Supply Chain Failures
 
-### 15. Dependencias y recursos externos (pendiente)
+### 15. Dependencias y recursos externos (parcialmente pendiente)
 
 - Todas las vistas cargan Bootstrap 5.3.0/5.3.2 desde `cdn.jsdelivr.net` sin atributo
   `integrity`, así que un CDN comprometido ejecutaría código en la aplicación. La
   solución recomendada es servir Bootstrap desde `public/` (añadiéndolo como
   dependencia de npm) o añadir el hash SRI de cada archivo. No se aplicó porque
   requiere descargar los archivos y calcular los hashes.
-- `npm audit` no se pudo ejecutar. Hay que correrlo en un entorno con Node.js:
-  `npm audit --omit=dev`.
+- `npm audit` reporta **2 vulnerabilidades moderadas**, ambas por la misma causa:
+  `exceljs@4.4.0` depende de `uuid@8.3.2`, afectado por
+  [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq) (falta de
+  comprobación de límites del buffer en `v3`, `v5` y `v6` cuando se pasa el parámetro
+  `buf`). **No es explotable aquí**: `exceljs` usa `uuid` en un único archivo
+  (`lib/xlsx/xform/sheet/cf-ext/cf-rule-ext-xform.js`) y solo llama a `v4()` sin
+  pasar buffer. `npm audit fix --force` no es una opción razonable porque degrada
+  `exceljs` a la versión 3.4.0, un cambio incompatible. Si se quiere dejar el informe
+  en cero, se puede forzar `uuid` con un `overrides` en `package.json`, probando
+  después la exportación a Excel.
+- `exceljs@4.4.0` ya es la última versión publicada, así que no hay actualización que
+  resuelva la advertencia.
 - `public/css/bootstrap.min.css` y `public/js/bootstrap.bundle.min.js` eran recortes
   falsos (un `Modal` de cuatro líneas que solo añade la clase `show`) que no estaban
   referenciados. Se eliminaron para que nadie los use creyendo que son Bootstrap.
@@ -290,12 +301,37 @@ scripts `.sh` en `scripts/` y los `.sql` de esquema en `db/`.
 
 ---
 
+## Verificación
+
+Comprobado en local con Node v24.21.0 y el servicio MySQL84 en marcha:
+
+| Comprobación | Resultado |
+|--------------|-----------|
+| `node --check` sobre 42 archivos JavaScript | Sin errores |
+| Compilación de las 21 plantillas EJS | Sin errores |
+| Arranque del servidor y conexión a MySQL | Correcto; avisa de que falta `MFA_ENCRYPTION_KEY` |
+| Creación automática de la tabla `sessions` y de las 3 columnas de `usuario` | Correcta |
+| `GET /auth/login` | 200, con `<meta name="csrf-token">` y `/js/csrf.js` |
+| `POST /auth/login` sin token CSRF | 403 |
+| `POST /auth/login` con token pero sin `Origin`/`Referer` | 403 |
+| `POST /auth/login` desde `http://malicioso.example` | 403 |
+| `POST /auth/login` con usuario inexistente | 401 y "Usuario o contraseña incorrectos" |
+| Límite de 5 intentos de login por IP | Activo (`RateLimit-Remaining: 0` tras agotarlo, con `NODE_ENV=development`) |
+| `GET /uploads/solicitudes/*.pdf` sin sesión | 302 al login (antes devolvía el PDF) |
+| `GET /descargas/pdf/acta/1` sin sesión | 302 al login |
+| `GET /admin/users/create` sin sesión | 302 al login |
+| Cabeceras de seguridad y cookie | `sap.sid` con `HttpOnly` y `SameSite=Strict`; CSP, `X-Frame-Options`, `Permissions-Policy` y `Cross-Origin-Opener-Policy` presentes |
+| Registro de accesos | Guarda ruta, método e IP correctos |
+
+Queda sin probar el flujo completo de login con MFA porque la base de datos local no
+tiene usuarios dados de alta.
+
 ## Pendientes
 
-1. **Ejecutar `npm audit --omit=dev`** en un entorno con Node.js y actualizar lo que
-   aparezca (A03).
-2. **Servir Bootstrap localmente o añadir SRI** en las 16 vistas que lo cargan desde
+1. **Servir Bootstrap localmente o añadir SRI** en las 16 vistas que lo cargan desde
    jsdelivr (A03).
+2. **Probar el login con MFA contra una base con usuarios reales**, incluido el
+   re-cifrado del secreto TOTP y el bloqueo tras 5 intentos fallidos.
 3. **Definir `MFA_ENCRYPTION_KEY`** en el `.env` de producción para que los secretos
    TOTP queden cifrados (A04).
 4. **Revisar el `.env` de producción**: `NODE_ENV=production`, `COOKIE_SECURE=true`,
@@ -307,9 +343,6 @@ scripts `.sh` en `scripts/` y los `.sql` de esquema en `db/`.
    embebidos de las vistas a archivos y usar nonces (A05).
 7. **Contraseñas existentes**: la política de 12 caracteres solo se aplica al crear
    usuarios. Conviene forzar un cambio de contraseña a las cuentas antiguas.
-8. **Revisar los scripts de `scripts/`**: siete `limpiar-*.js` casi idénticos borran
-   solicitudes con las credenciales de producción. Conviene dejar solo los de
-   retención y eliminar los ad-hoc (`*-forzado.js`, `limpiar-todas-*.js`).
 
 ## Efectos del cambio en el despliegue
 
