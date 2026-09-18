@@ -323,26 +323,48 @@ Comprobado en local con Node v24.21.0 y el servicio MySQL84 en marcha:
 | Cabeceras de seguridad y cookie | `sap.sid` con `HttpOnly` y `SameSite=Strict`; CSP, `X-Frame-Options`, `Permissions-Policy` y `Cross-Origin-Opener-Policy` presentes |
 | Registro de accesos | Guarda ruta, método e IP correctos |
 
-Queda sin probar el flujo completo de login con MFA porque la base de datos local no
-tiene usuarios dados de alta.
+Flujo de autenticación completo, probado con un usuario temporal creado para la
+ocasión (con el secreto TOTP en claro, para reproducir el caso legado) y eliminado al
+terminar junto con sus sesiones y registros de acceso:
+
+| Comprobación | Resultado |
+|--------------|-----------|
+| Login correcto exige el código MFA antes de entrar | Correcto (HTTP 200, formulario de MFA) |
+| `/admin/dashboard` con la contraseña validada pero sin MFA | 302 al login |
+| Código MFA incorrecto | 401 |
+| Código MFA correcto | 302 a `/admin/dashboard` |
+| Re-cifrado transparente del secreto en claro | El valor pasa a `enc:v1:…` tras el primer login |
+| Login posterior con el secreto ya cifrado | Correcto: se descifra y autentica |
+| Reutilizar el mismo código desde otra sesión | 401, "Código MFA ya utilizado" |
+| Bloqueo tras 5 contraseñas incorrectas | Se bloquea en el quinto intento y reinicia el contador |
+| Contraseña correcta durante el bloqueo | 401 con el mensaje genérico, sin revelar el bloqueo |
+| Login al caducar el bloqueo | Correcto, y deja el contador y `locked_until` limpios |
+
+**Fallo detectado y corregido durante estas pruebas:** el bloqueo saltaba al cuarto
+intento en lugar del quinto. MySQL evalúa las asignaciones de un `UPDATE` de izquierda
+a derecha, así que la condición `failed_login_attempts + 1 >= 5` ya leía el contador
+incrementado y sumaba uno de más. Ahora el incremento y el bloqueo son dos sentencias
+separadas, y al bloquear se reinicia el contador para que el siguiente ciclo vuelva a
+exigir cinco fallos completos en vez de bloquear en cada intento posterior.
 
 ## Pendientes
 
 1. **Servir Bootstrap localmente o añadir SRI** en las 16 vistas que lo cargan desde
    jsdelivr (A03).
-2. **Probar el login con MFA contra una base con usuarios reales**, incluido el
-   re-cifrado del secreto TOTP y el bloqueo tras 5 intentos fallidos.
-3. **Definir `MFA_ENCRYPTION_KEY`** en el `.env` de producción para que los secretos
+2. **Definir `MFA_ENCRYPTION_KEY`** en el `.env` de producción para que los secretos
    TOTP queden cifrados (A04).
-4. **Revisar el `.env` de producción**: `NODE_ENV=production`, `COOKIE_SECURE=true`,
+3. **Revisar el `.env` de producción**: `NODE_ENV=production`, `COOKIE_SECURE=true`,
    `TRUST_PROXY=true` detrás de Nginx y `ALLOWED_ORIGINS` con el dominio real.
-5. **Rotar credenciales**: la contraseña de base de datos y el `SESSION_SECRET` del
+4. **Rotar credenciales**: la contraseña de base de datos y el `SESSION_SECRET` del
    `.env` de desarrollo están en texto plano en la máquina; conviene cambiarlos y no
    reutilizarlos en producción.
-6. **Eliminar `'unsafe-inline'` de la CSP**, lo que exige mover los scripts y estilos
+5. **Eliminar `'unsafe-inline'` de la CSP**, lo que exige mover los scripts y estilos
    embebidos de las vistas a archivos y usar nonces (A05).
-7. **Contraseñas existentes**: la política de 12 caracteres solo se aplica al crear
+6. **Contraseñas existentes**: la política de 12 caracteres solo se aplica al crear
    usuarios. Conviene forzar un cambio de contraseña a las cuentas antiguas.
+7. **Cifrar los secretos MFA ya existentes**: al definir `MFA_ENCRYPTION_KEY`, cada
+   secreto se cifra en el siguiente login correcto de su usuario. Conviene comprobar
+   pasadas unas semanas que no queda ninguno en claro.
 
 ## Efectos del cambio en el despliegue
 

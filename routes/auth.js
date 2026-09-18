@@ -52,18 +52,27 @@ function regenerarSesion(req, res) {
   });
 }
 
-async function registrarFalloDeLogin(userId) {
+async function registrarFalloDeLogin(userId, username) {
   if (!(await asegurarColumnasAuth())) return;
 
   await db.execute(
-    `UPDATE usuario
-     SET failed_login_attempts = failed_login_attempts + 1,
-         locked_until = CASE WHEN failed_login_attempts + 1 >= ?
-                             THEN DATE_ADD(NOW(), INTERVAL ? MINUTE)
-                             ELSE locked_until END
-     WHERE id = ?`,
-    [MAX_INTENTOS_FALLIDOS, MINUTOS_BLOQUEO, userId]
+    'UPDATE usuario SET failed_login_attempts = failed_login_attempts + 1 WHERE id = ?',
+    [userId]
   );
+
+  // Al bloquear se reinicia el contador: el siguiente ciclo vuelve a exigir el
+  // número completo de fallos en lugar de bloquear en cada intento posterior.
+  const [resultado] = await db.execute(
+    `UPDATE usuario
+     SET locked_until = DATE_ADD(NOW(), INTERVAL ? MINUTE),
+         failed_login_attempts = 0
+     WHERE id = ? AND failed_login_attempts >= ?`,
+    [MINUTOS_BLOQUEO, userId, MAX_INTENTOS_FALLIDOS]
+  );
+
+  if (resultado.affectedRows > 0) {
+    console.warn(`Cuenta ${username} bloqueada ${MINUTOS_BLOQUEO} minutos tras ${MAX_INTENTOS_FALLIDOS} intentos fallidos`);
+  }
 }
 
 async function limpiarFallosDeLogin(userId) {
@@ -144,7 +153,7 @@ router.post('/login', loginLimiter, sanitizeInput, loginValidator, async (req, r
 
     const validPassword = await bcrypt.compare(password, user.password);
     if (!validPassword) {
-      await registrarFalloDeLogin(user.id);
+      await registrarFalloDeLogin(user.id, user.username);
       console.warn(`Login fallido para ${user.username} desde ${req.ip}`);
       return res.status(401).render('login', { error: ERROR_CREDENCIALES });
     }
