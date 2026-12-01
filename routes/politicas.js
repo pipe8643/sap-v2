@@ -21,6 +21,10 @@ router.post("/aceptar", async (req, res) => {
     // La sesión ya viene autenticada desde el MFA: aquí no se elevan privilegios.
     req.session.user.acepto_politicas = 1;
 
+    await new Promise((resolve, reject) => {
+      req.session.save((err) => (err ? reject(err) : resolve()));
+    });
+
     // ✅ Redirigir al dashboard según rol
     const rolId = Number(req.session.user.rol_id);
     if (rolId === 1) return res.redirect("/admin/dashboard");
@@ -28,7 +32,7 @@ router.post("/aceptar", async (req, res) => {
 
     return res.redirect("/");
   } catch (error) {
-    // Error silencioso para seguridad
+    console.error("Error guardando políticas:", error);
     res.status(500).send("No se pudieron guardar las políticas.");
   }
 });

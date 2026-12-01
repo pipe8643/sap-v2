@@ -52,6 +52,33 @@ function regenerarSesion(req, res) {
   });
 }
 
+// Con almacén externo (MySQL) hay que persistir antes de un redirect: si no,
+// la siguiente petición puede llegar antes de que el SET termine y la sesión
+// aparece vacía → vuelta al login.
+function guardarSesion(req) {
+  return new Promise((resolve, reject) => {
+    req.session.save((err) => (err ? reject(err) : resolve()));
+  });
+}
+
+async function autenticarTrasMfa(req, res, dbUser) {
+  await regenerarSesion(req, res);
+  req.session.isAuthenticated = true;
+  req.session.user.acepto_politicas = Number(dbUser.acepto_politicas) === 1 ? 1 : 0;
+  await guardarSesion(req);
+
+  if (req.session.user.acepto_politicas === 0) {
+    return res.redirect('/politicas');
+  }
+  if (dbUser.rol_id === 1) {
+    return res.redirect('/admin/dashboard');
+  }
+  if (dbUser.rol_id === 2) {
+    return res.redirect('/presidente/dashboard');
+  }
+  return res.redirect('/auth/login');
+}
+
 async function registrarFalloDeLogin(userId, username) {
   if (!(await asegurarColumnasAuth())) return;
 
@@ -176,18 +203,31 @@ router.post('/login', loginLimiter, sanitizeInput, loginValidator, async (req, r
       acepto_politicas: user.acepto_politicas || 0
     };
 
-    // Si no tiene MFA configurado → iniciar setup
-    if (!user.mfa_enabled || !user.mfa_secret) {
-      const secret = speakeasy.generateSecret({
-        name: `Sap COEEJ (${user.username})`
-      });
+    // MFA pendiente o ausente → pantalla de alta.
+    // Si ya hay secreto guardado pero aún no confirmado, se REUTILIZA: generar uno
+    // nuevo en cada login invalidaba el QR ya escaneado en el teléfono.
+    if (!user.mfa_enabled) {
+      let otpauthUrl;
 
-      await db.execute(
-        'UPDATE usuario SET mfa_secret = ? WHERE id = ?',
-        [cifrarSecreto(secret.base32), user.id]
-      );
+      if (user.mfa_secret) {
+        const secretoExistente = await obtenerSecretoMfa(user);
+        otpauthUrl = speakeasy.otpauthURL({
+          secret: secretoExistente,
+          encoding: 'base32',
+          label: `Sap COEEJ (${user.username})`
+        });
+      } else {
+        const secret = speakeasy.generateSecret({
+          name: `Sap COEEJ (${user.username})`
+        });
+        await db.execute(
+          'UPDATE usuario SET mfa_secret = ? WHERE id = ?',
+          [cifrarSecreto(secret.base32), user.id]
+        );
+        otpauthUrl = secret.otpauth_url;
+      }
 
-      const qr = await qrcode.toDataURL(secret.otpauth_url);
+      const qr = await qrcode.toDataURL(otpauthUrl);
       return res.render('mfa-setup', { qr, error: null });
     }
 
@@ -240,24 +280,7 @@ router.post('/setup-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, r
       await db.execute('UPDATE usuario SET mfa_last_token = ? WHERE id = ?', [token, dbUser.id]);
     }
 
-    // Segunda regeneración: la sesión pasa a estar plenamente autenticada.
-    await regenerarSesion(req, res);
-    req.session.isAuthenticated = true;
-    req.session.user.acepto_politicas = Number(dbUser.acepto_politicas) === 1 ? 1 : 0;
-
-    // ✅ Verificar políticas
-    if (req.session.user.acepto_politicas === 0) {
-      return res.redirect('/politicas');
-    }
-
-    // ✅ Redirigir según rol
-    if (dbUser.rol_id === 1) {
-      return res.redirect('/admin/dashboard');
-    } else if (dbUser.rol_id === 2) {
-      return res.redirect('/presidente/dashboard');
-    } else {
-      return res.redirect('/auth/login');
-    }
+    return autenticarTrasMfa(req, res, dbUser);
   } catch (err) {
     console.error('Error configurando MFA:', err);
     res.status(500).send('Error configurando MFA');
@@ -304,23 +327,7 @@ router.post('/verify-mfa', mfaLimiter, sanitizeInput, mfaValidator, async (req, 
       await db.execute('UPDATE usuario SET mfa_last_token = ? WHERE id = ?', [token, dbUser.id]);
     }
 
-    await regenerarSesion(req, res);
-    req.session.isAuthenticated = true;
-    req.session.user.acepto_politicas = Number(dbUser.acepto_politicas) === 1 ? 1 : 0;
-
-    // ✅ Verificar políticas
-    if (req.session.user.acepto_politicas === 0) {
-      return res.redirect('/politicas');
-    }
-
-    // ✅ Redirigir según rol
-    if (dbUser.rol_id === 1) {
-      return res.redirect('/admin/dashboard');
-    } else if (dbUser.rol_id === 2) {
-      return res.redirect('/presidente/dashboard');
-    } else {
-      return res.redirect('/auth/login');
-    }
+    return autenticarTrasMfa(req, res, dbUser);
   } catch (err) {
     console.error('Error verificando MFA:', err);
     res.status(500).send('Error verificando MFA');

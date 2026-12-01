@@ -69,6 +69,11 @@ Abrir en el navegador: **http://localhost:3010**
 En el primer acceso el sistema pedirá configurar MFA (QR) y aceptar políticas.
 Cambia la contraseña en cuanto puedas; este seed es solo para pruebas locales.
 
+**MFA:** escanea el QR una sola vez y usa el código de esa cuenta. Si vuelves al
+login antes de confirmar el código, la app **reutiliza el mismo secreto** (no
+genera otro QR incompatible). Usa siempre la misma URL (`http://localhost:3010`
+o `http://127.0.0.1:3010`, no mezcles ambas: las cookies no se comparten).
+
 ## 3. Comandos útiles
 
 ```powershell
