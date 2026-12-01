@@ -1,0 +1,73 @@
+# Stack local / Docker Desktop para SAP V2
+# App en http://localhost:${APP_PORT:-3010} (3010 evita choque con otros contenedores en :3000)
+services:
+  db:
+    image: mysql:8.4
+    container_name: sap-v2-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-sap_inventario}
+      MYSQL_USER: ${DB_USER:-sap_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - sap_mysql_data:/var/lib/mysql
+      - ./db/database_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/docker-seed-admin.sql:/docker-entrypoint-initdb.d/02-seed-admin.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    # Solo red interna por defecto. Descomenta para depurar desde el host:
+    # ports:
+    #   - "3307:3306"
+    networks:
+      - sap-net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sap-v2-app:local
+    container_name: sap-v2-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env.docker
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-sap_user}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-sap_inventario}
+      PORT: 3000
+      HOST: 0.0.0.0
+      # HTTP local en Docker Desktop: no forzar cookie Secure
+      NODE_ENV: ${NODE_ENV:-development}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3010,http://127.0.0.1:3010}
+    ports:
+      - "${APP_PORT:-3010}:3000"
+    volumes:
+      - sap_uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/auth/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - sap-net
+
+volumes:
+  sap_mysql_data:
+  sap_uploads:
+
+networks:
+  sap-net:
+    name: sap-v2-net

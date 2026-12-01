@@ -35,11 +35,25 @@ Ver `requirements.txt` para detalles.
 
 ## Instalación Rápida
 
-### Desarrollo Local
+### Docker Desktop (recomendado en Windows)
+
+```powershell
+git clone https://github.com/pipe8643/sap-v2.git
+cd sap-v2
+copy .env.docker.example .env.docker
+# Editar .env.docker: SESSION_SECRET, MFA_ENCRYPTION_KEY, contraseñas MySQL
+docker compose --env-file .env.docker up -d --build
+```
+
+Abre **http://localhost:3010** (usuario inicial Docker: `admin` / `S3cur1ty2027`).
+
+Guía completa: [`docs/MANUAL-DESPLIEGUE-DOCKER.md`](docs/MANUAL-DESPLIEGUE-DOCKER.md).
+
+### Desarrollo Local (sin Docker)
 
 ```bash
 # 1. Clonar o descargar proyecto
-git clone <repo-url> sap_v2
+git clone https://github.com/pipe8643/sap-v2.git sap_v2
 cd sap_v2
 
 # 2. Instalar dependencias
@@ -47,10 +61,10 @@ npm ci
 
 # 3. Configurar entorno
 cp env.example .env
-# Editar .env con tus valores (DB_URL, SESSION_SECRET)
+# Editar .env con tus valores (DB_*, SESSION_SECRET, MFA_ENCRYPTION_KEY)
 
 # 4. Ejecutar migraciones SQL (si aplica)
-# mysql -u usuario -p nombre_db < update-catalogos-schema.sql
+# mysql -u usuario -p nombre_db < db/database_schema.sql
 
 # 5. Iniciar servidor
 npm start
@@ -58,15 +72,9 @@ npm start
 npm run dev
 ```
 
-### Producción (Despliegue Automatizado)
+### Producción clásica (Ubuntu + PM2)
 
-```bash
-# Ejecutar script de despliegue
-chmod +x scripts/deploy.sh
-bash scripts/deploy.sh
-```
-
-Ver `docs/DEPLOY.md` para guía completa paso a paso.
+Ver [`docs/MANUAL-DESPLIEGUE-PRODUCCION.md`](docs/MANUAL-DESPLIEGUE-PRODUCCION.md) y [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Estructura del Proyecto
 

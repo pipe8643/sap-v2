@@ -1,5 +1,8 @@
 # Manual de Despliegue en Producción - Sistema SAP
 
+> Si prefieres contenedores, usa el [Manual de despliegue Docker](./MANUAL-DESPLIEGUE-DOCKER.md)
+> (`Dockerfile` + `docker-compose.yml`). Este documento describe el despliegue clásico en Ubuntu con PM2 y Nginx.
+
 ## Requisitos Previos
 
 ### Servidor Ubuntu

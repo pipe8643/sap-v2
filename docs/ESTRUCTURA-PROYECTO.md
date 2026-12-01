@@ -34,6 +34,11 @@ sap/
 │   ├── security.js           # Rate limiting, cabeceras y CORS
 │   └── sessionStore.js       # Almacén de sesiones en MySQL
 ├── db/                       # Esquema y migraciones SQL
+│   ├── database_schema.sql   # Esquema base + datos maestres
+│   └── docker-seed-admin.sql # Admin inicial para Docker local
+├── Dockerfile                # Imagen de la aplicación
+├── docker-compose.yml        # App + MySQL para Docker Desktop
+├── .env.docker.example       # Plantilla de variables Docker
 ├── helpers/
 │   ├── authSchema.js         # Columnas de control de acceso
 │   ├── inventoryLog.js       # Funciones auxiliares para logs
