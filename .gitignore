@@ -42,6 +42,16 @@ tmp/
 temp/
 .tmp/
 
+# Tutoriales generados y secretos de demo locales
+videos-tutoriales/
+!videos-tutoriales/LEEME.txt
+scripts/tutoriales/demo-secretos.json
+scripts/tutoriales/raw-*/
+scripts/tutoriales/node_modules/
+scripts/tutoriales/package.json
+scripts/tutoriales/package-lock.json
+scripts/tutoriales/*.tmp.js
+
 # Archivos de upload (excepto estructura)
 uploads/*
 !uploads/.gitkeep

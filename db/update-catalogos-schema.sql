@@ -34,8 +34,7 @@ INSERT IGNORE INTO comision (id, nombre) VALUES
 INSERT IGNORE INTO sucursal (id, nombre) VALUES 
 (1, 'Estado Mayor'),
 (2, 'Unimi'),
-(3, 'Unope'),
-(4, 'Sede Principal');
+(3, 'Unope');
 
 -- Actualizar algunos tipos existentes con comisiones (opcional)
 -- UPDATE tipo SET comision_id = 1 WHERE nombre LIKE '%vehiculo%' OR nombre LIKE '%transporte%';

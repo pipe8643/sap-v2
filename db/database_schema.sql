@@ -305,8 +305,7 @@ INSERT IGNORE INTO comision (id, nombre) VALUES
 INSERT IGNORE INTO sucursal (id, nombre) VALUES
 (1, 'Estado Mayor'),
 (2, 'Unimi'),
-(3, 'Unope'),
-(4, 'Sede Principal');
+(3, 'Unope');
 
 SET FOREIGN_KEY_CHECKS = 1;
 
