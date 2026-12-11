@@ -38,8 +38,13 @@ if (process.env.TRUST_PROXY === 'true') {
   app.set('trust proxy', 1);
 }
 
-// Cookie Secure obligatoria en producción; configurable para acceso HTTP directo.
-const cookieSecure = esProduccion || process.env.COOKIE_SECURE === 'true';
+// Cookie Secure: COOKIE_SECURE manda si está definida (útil en red local por HTTP).
+// Si no se define: true en production, false en el resto.
+const cookieSecure = process.env.COOKIE_SECURE === 'true'
+  ? true
+  : process.env.COOKIE_SECURE === 'false'
+    ? false
+    : esProduccion;
 const sessionMaxAgeMs = (parseInt(process.env.SESSION_MAX_AGE_MINUTES, 10) || 480) * 60 * 1000;
 
 // =======================
